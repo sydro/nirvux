@@ -7,7 +7,8 @@ import subprocess
 
 REPO = Path(__file__).resolve().parent.parent
 blocked_parts = {'inputs', 'build', 'backup', 'backups', '__pycache__'}
-blocked_names = {'device.env', '.env', 'id_rsa', 'preflash-bootimg.img'}
+blocked_names = {'device.env', '.env', 'id_rsa', 'preflash-bootimg.img',
+                 '.state', 'hwparam.json'}
 blocked_suffixes = {'.log', '.pyc', '.pem', '.p12', '.key'}
 private_pattern = re.compile(rb'NIRVUX_EMMC_CID=[0-9a-f]{32}|/' +
                              rb'home/[^/\s]+/|backup-b8000-[0-9]{8}/')

@@ -15,6 +15,11 @@ spec.loader.exec_module(acquire)
 
 
 class AcquisitionTest(unittest.TestCase):
+    def test_scatter_offsets_used_for_readback(self):
+        self.assertEqual(acquire.PARTITIONS,
+                         {'UBOOT': (80128, 768), 'BOOTIMG': (80896, 12288),
+                          'ANDROID': (556032, 2097152)})
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -111,6 +116,23 @@ class AcquisitionTest(unittest.TestCase):
         log = self.root / 'cid.log'
         log.write_text(f'm_emmc_cid = {self.da_cid}\n')
         self.assertEqual(acquire.normal_cid(log), self.cid.hex())
+
+    def test_mtk_state_stays_in_private_log_directory(self):
+        runner = self.root / 'fake-mtk.py'
+        runner.write_text('from pathlib import Path\n'
+                          'import sys\n'
+                          "Path('.state').write_text('private')\n"
+                          'Path(sys.argv[2]).write_bytes(b"read")\n'
+                          'print("m_emmc_cid = " + sys.argv[1])\n')
+        logs = self.build / 'device-acquisition' / 'test'
+        logs.mkdir(parents=True)
+        output = self.root / 'result.bin'
+        cid = acquire.run_mtk('simulated', [sys.executable, str(runner),
+                                             self.da_cid, str(output)],
+                              output, logs / 'mtk.log', 15)
+        self.assertEqual(cid, self.cid.hex())
+        self.assertTrue((logs / '.state').is_file())
+        self.assertFalse((acquire.REPO / '.state').exists())
 
     def test_replace_refuses_unidentified_existing_inputs(self):
         (self.inputs / 'device-boot.img').write_bytes(b'old')

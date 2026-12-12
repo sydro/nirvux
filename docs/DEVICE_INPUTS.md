@@ -64,9 +64,10 @@ Se `inputs/` contiene già immagini, lo script si ferma senza sovrascriverle.
 appartiene allo stesso tablet**. I log privati sono in
 `build/device-acquisition/`, esclusa da Git. In caso di errore, consultare
 il log relativo alla sessione e ripetere l'operazione dopo aver riavviato o
-spento il tablet. Il DA incluso in MTKClient non ha ancora una prova USB su
-un secondo B8000-F; se non effettua l'handshake usare quello dell'archivio
-Lenovo.
+spento il tablet. La sequenza completa è riuscita sul B8000-F di sviluppo
+con il DA estratto dall'archivio Lenovo. Il DA incluso in MTKClient non ha
+ancora una prova USB sul tablet; se non effettua l'handshake usare quello
+dell'archivio Lenovo.
 
 La lettura di BOOTIMG cattura l'immagine **attualmente** installata. Se c'è
 Nirvux, non costituisce un backup Android originale: serve come riferimento

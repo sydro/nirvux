@@ -27,7 +27,7 @@ UBOOT_SIZE = 0x60000
 BOOTIMG_SIZE = 0x600000
 ANDROID_SIZE = 0x40000000
 # MediaTek DA sector numbers, not Linux /dev/mmcblk*pN start values.
-PARTITIONS = {'UBOOT': (80000, 768), 'BOOTIMG': (80896, 12288),
+PARTITIONS = {'UBOOT': (80128, 768), 'BOOTIMG': (80896, 12288),
               'ANDROID': (556032, 2097152)}
 
 
@@ -127,7 +127,7 @@ def run_mtk(label: str, command: list[str], output: Path, log: Path, timeout: in
     print(f'{label}: avvio del listener. Collega ora il tablet spento via USB.', flush=True)
     started = time.monotonic()
     with log.open('w') as stream:
-        process = subprocess.Popen(command, cwd=REPO, stdout=stream, stderr=subprocess.STDOUT,
+        process = subprocess.Popen(command, cwd=log.parent, stdout=stream, stderr=subprocess.STDOUT,
                                    env={**os.environ, 'NO_COLOR': '1', 'TERM': 'dumb'})
         try:
             while True:

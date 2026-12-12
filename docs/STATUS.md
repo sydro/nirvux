@@ -20,20 +20,22 @@
   sorgente. Rootfs Alpine 3.24 ARMv7 rigenerata con gli stessi moduli kernel.
 - Tre immagini BOOTIMG generate e verificate con SHA-256; le due immagini
   non riempite sono sotto il limite di 6 MiB.
-- Lettura USB simulata con controllo del CID fra sessioni; estrazione dei
-  sei firmware verificata su un filesystem Android di prova.
+- Acquisizione USB completa sul B8000-F di sviluppo, con tre sessioni
+  preloader e CID identico: boot1, `UBOOT`, `BOOTIMG` e `ANDROID` letti in
+  sola lettura. I sei firmware estratti da `ANDROID` coincidono con la
+  release Lenovo già verificata. Per `UBOOT` il DA riporta il settore 80128.
+- Immagini di boot rigenerate usando il BOOTIMG appena acquisito, con hash e
+  dimensioni verificati. Boot1 e LK coincidono con le letture locali precedenti.
 - Gli input del tablet e i prodotti della build sono ignorati da Git.
 
 ## Ancora da provare
 
-- Acquisizione USB reale degli input su un B8000-F e avvio della nuova
-  immagine in RAM sul tablet.
+- Avvio della nuova immagine in RAM sul tablet.
 - Procedura automatizzata di installazione di p20 e BOOTIMG generati da
   questo repository. I suoi controlli statici non sostituiscono la prova
   di readback sul dispositivo.
-- Acquisizione USB di boot1, UBOOT, BOOTIMG e ANDROID con lo script pubblico:
-  i comandi e i controlli locali sono verificati, ma la sequenza completa
-  di riconnessioni non è stata ancora eseguita su un secondo tablet.
+- Prova della procedura USB su un secondo esemplare B8000-F; il DA incluso
+  nel checkout MTKClient è disponibile ma non è stato provato via USB.
 - Prova funzionale sul tablet dei plugin ARMv7 ricompilati da questo
   repository.
 

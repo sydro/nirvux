@@ -40,8 +40,9 @@ della sua memoria è incluso nel repository.
 
 **Stato della riproduzione:** kernel, moduli, loader, componenti UI, rootfs e
 immagini di boot sono stati ricostruiti da un checkout pulito. L'acquisizione
-USB completa e il primo avvio delle nuove immagini sul tablet
-richiedono ancora una prova hardware. Vedi [stato e limiti](docs/STATUS.md).
+USB completa è riuscita sul B8000-F di sviluppo e le immagini sono state
+rigenerate usando i file appena letti. Il primo avvio di queste nuove
+immagini richiede ancora una prova hardware. Vedi [stato e limiti](docs/STATUS.md).
 
 Questo repository non esegue scritture sul tablet durante la build. La
 formattazione di `USRDATA` e la scrittura di `BOOTIMG` richiedono comandi

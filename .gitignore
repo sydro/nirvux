@@ -1,6 +1,8 @@
 /build/
 /inputs/
 /config/device.env
+/.state
+/hwparam.json
 *.log
 *.pyc
 __pycache__/

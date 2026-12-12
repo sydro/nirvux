@@ -1,0 +1,75 @@
+#!/bin/sh
+# Switch the MT6589 backlight together with Phosh's screen-saver state.
+set -eu
+
+backlight=/sys/class/backlight/mt6589-bls/brightness
+saved=/run/b8000-display-brightness
+bus_file=/run/b8000-session-bus
+
+session_call() {
+    [ -s "$bus_file" ] || return 1
+    DBUS_SESSION_BUS_ADDRESS=$(cat "$bus_file")
+    export DBUS_SESSION_BUS_ADDRESS
+    method=$1
+    shift
+    timeout 4 gdbus call --session --dest org.gnome.ScreenSaver \
+        --object-path /org/gnome/ScreenSaver \
+        --method "org.gnome.ScreenSaver.$method" "$@"
+}
+
+blank_backlight() {
+    current=$(cat "$backlight")
+    if [ "$current" -gt 0 ]; then
+        printf '%s\n' "$current" > "$saved"
+        printf '0\n' > "$backlight"
+    fi
+}
+
+wake_backlight() {
+    brightness=116
+    if [ -s "$saved" ]; then
+        brightness=$(cat "$saved")
+    fi
+    case "$brightness" in
+        ''|*[!0-9]*) brightness=116 ;;
+    esac
+    if [ "$brightness" -lt 1 ]; then brightness=116; fi
+    printf '%s\n' "$brightness" > "$backlight"
+}
+
+case "${1:-}" in
+    blank-backlight) blank_backlight ;;
+    wake-backlight) wake_backlight ;;
+    blank)
+        session_call SetActive true >/dev/null 2>&1 || true
+        blank_backlight
+        ;;
+    wake)
+        session_call SetActive false >/dev/null 2>&1 || true
+        wake_backlight
+        ;;
+    toggle)
+        if [ -s /run/b8000-last-resume ]; then
+            now=$(date +%s)
+            last=$(cat /run/b8000-last-resume)
+            if [ "$now" -ge "$last" ] && [ $((now - last)) -le 3 ]; then
+                echo POWER_WAKE_AFTER_SUSPEND
+                session_call SetActive false >/dev/null 2>&1 || true
+                wake_backlight
+                exit 0
+            fi
+        fi
+        current=$(cat "$backlight")
+        active=$(session_call GetActive 2>/dev/null || true)
+        if [ "$current" -eq 0 ] || [ "$active" = '(true,)' ]; then
+            echo POWER_WAKE_DISPLAY
+            session_call SetActive false >/dev/null 2>&1 || true
+            wake_backlight
+        else
+            echo POWER_BLANK_DISPLAY
+            session_call SetActive true >/dev/null 2>&1 || true
+            blank_backlight
+        fi
+        ;;
+    *) echo 'usage: b8000-display-control {blank|wake|toggle|blank-backlight|wake-backlight}' >&2; exit 2 ;;
+esac

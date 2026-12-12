@@ -1,0 +1,13 @@
+#!/bin/sh
+# Rebind the diagnostic USB gadget after s2idle, when the host may lose it.
+set -eu
+
+G=/sys/kernel/config/usb_gadget/b8000f-diagnostic
+[ -f "$G/UDC" ] || { echo 'USB gadget missing' >&2; exit 1; }
+UDC=$(cat "$G/UDC")
+[ -n "$UDC" ] || { echo 'USB gadget is not bound' >&2; exit 1; }
+
+echo '' > "$G/UDC"
+sleep 2
+echo "$UDC" > "$G/UDC"
+echo "B8000_USB_REBOUND $UDC"

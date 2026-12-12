@@ -1,0 +1,66 @@
+#!/bin/sh
+# MT6628 Wi-Fi in the B8000-F Alpine RAM root. Credentials live only in /run.
+set -eu
+
+MODULES=/usr/local/lib/b8000-modules
+KERNEL=7.1.0-b8000h29-gdf53029131d4-dirty
+CONFIG=/run/b8000-wifi.conf
+
+loaded() {
+	grep -q "^$1 " /proc/modules
+}
+
+start() {
+	[ "$(uname -r)" = "$KERNEL" ] || {
+		echo "Unexpected kernel: $(uname -r)" >&2
+		exit 1
+	}
+	if ! loaded wmt; then insmod "$MODULES/wmt.ko"; fi
+	if ! loaded cfg80211; then insmod "$MODULES/cfg80211.ko"; fi
+	if ! loaded wlan_mt6628; then insmod "$MODULES/wlan_mt6628.ko"; fi
+	i=0
+	while [ ! -d /sys/class/net/wlan0 ]; do
+		[ "$i" -lt 20 ] || { echo 'wlan0 did not appear' >&2; exit 1; }
+		sleep 1
+		i=$((i + 1))
+	done
+	ip link set wlan0 up
+	if [ -x /usr/local/sbin/b8000-bluetooth ]; then
+		/usr/local/sbin/b8000-bluetooth start >/run/b8000-bluetooth-start.log 2>&1 ||
+			echo 'B8000_BLUETOOTH_START_FAILED' >&2
+	fi
+	echo 'B8000_WIFI_READY wlan0'
+}
+
+connect() {
+	start
+	[ -f "$CONFIG" ] || { echo "Missing $CONFIG" >&2; exit 1; }
+	chmod 600 "$CONFIG"
+	mkdir -p /run/wpa_supplicant
+	if [ -f /run/b8000-wpa.pid ]; then
+		read -r pid < /run/b8000-wpa.pid || pid=
+		if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then
+			rm -f /run/b8000-wpa.pid
+		fi
+	fi
+	if [ ! -f /run/b8000-wpa.pid ]; then
+		wpa_supplicant -B -Dnl80211 -iwlan0 -c"$CONFIG" -P/run/b8000-wpa.pid
+	fi
+	i=0
+	while :; do
+		if wpa_cli -i wlan0 status | grep -q '^wpa_state=COMPLETED$'; then break; fi
+		[ "$i" -lt 30 ] || { echo 'WPA association timed out' >&2; exit 1; }
+		sleep 1
+		i=$((i + 1))
+	done
+	udhcpc -i wlan0 -s /usr/local/libexec/b8000-dhcp.sh -q -n -t 10 -T 3
+	echo 'B8000_WIFI_CONNECTED wlan0'
+}
+
+case "${1:-}" in
+	start) start ;;
+	connect) connect ;;
+	scan) start; iw dev wlan0 scan ;;
+	status) ip addr show wlan0; wpa_cli -i wlan0 status 2>/dev/null || true ;;
+	*) echo 'Usage: b8000-wifi {start|connect|scan|status}' >&2; exit 2 ;;
+esac

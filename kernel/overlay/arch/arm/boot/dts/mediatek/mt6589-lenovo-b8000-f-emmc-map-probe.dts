@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/* RAM-only map probe after the raw Linux offsets were matched to the backup. */
+
+#include "mt6589-lenovo-b8000-f-display-probe.dts"
+
+/ {
+	model = "Lenovo YOGA Tablet 10 B8000-F (RAM eMMC partition map probe)";
+};
+
+&mmc0 {
+	/delete-property/ cap-mmc-highspeed;
+	/delete-property/ mmc-hs200-1_8v;
+	/delete-property/ mmc-ddr-1_8v;
+	status = "okay";
+	max-frequency = <400000>;
+};

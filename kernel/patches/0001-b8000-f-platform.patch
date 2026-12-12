@@ -1,0 +1,1824 @@
+diff --git a/arch/arm/boot/dts/mediatek/Makefile b/arch/arm/boot/dts/mediatek/Makefile
+index b67b94b7c..94161cf75 100644
+--- a/arch/arm/boot/dts/mediatek/Makefile
++++ b/arch/arm/boot/dts/mediatek/Makefile
+@@ -9,6 +9,29 @@ dtb-$(CONFIG_ARCH_MEDIATEK) += \
+ 	mt6589-aquaris5.dtb \
+ 	mt6589-fairphone-fp1.dtb \
+ 	mt6589-lenovo-b8000-f.dtb \
++	mt6589-lenovo-b8000-f-battery-hw.dtb \
++	mt6589-lenovo-b8000-f-battery-wake.dtb \
++	mt6589-lenovo-b8000-f-emmc-battery.dtb \
++	mt6589-lenovo-b8000-f-emmc-gauge.dtb \
++	mt6589-lenovo-b8000-f-battery-probe.dtb \
++	mt6589-lenovo-b8000-f-emmc-root-ro.dtb \
++	mt6589-lenovo-b8000-f-emmc-sd-ro.dtb \
++	mt6589-lenovo-b8000-f-emmc-fast-probe.dtb \
++	mt6589-lenovo-b8000-f-emmc-map-probe.dtb \
++	mt6589-lenovo-b8000-f-emmc-probe.dtb \
++	mt6589-lenovo-b8000-f-sd-root.dtb \
++	mt6589-lenovo-b8000-f-sd-fast.dtb \
++	mt6589-lenovo-b8000-f-sd-probe.dtb \
++	mt6589-lenovo-b8000-f-display-probe.dtb \
++	mt6589-lenovo-b8000-f-touch-probe.dtb \
++	mt6589-lenovo-b8000-f-wifi-probe.dtb \
++	mt6589-lenovo-b8000-f-safe.dtb \
++	mt6589-lenovo-b8000-h.dtb \
++	mt6589-lenovo-b8000-h-safe.dtb \
++	mt6589-lenovo-b8000-h-sd.dtb \
++	mt6589-lenovo-b8000-h-emmc.dtb \
++	mt6589-lenovo-b8000-h-install.dtb \
++	mt6589-lenovo-b8000-h-install2.dtb \
+ 	mt6592-evb.dtb \
+ 	mt7623a-rfb-emmc.dtb \
+ 	mt7623a-rfb-nand.dtb \
+diff --git a/arch/arm/configs/lenovo-blade_defconfig b/arch/arm/configs/lenovo-blade_defconfig
+index aab636488..cdfaa251d 100644
+--- a/arch/arm/configs/lenovo-blade_defconfig
++++ b/arch/arm/configs/lenovo-blade_defconfig
+@@ -4,6 +4,8 @@ CONFIG_ARM=y
+ CONFIG_ARCH_MEDIATEK=y
+ CONFIG_MACH_MT6589=y
+ CONFIG_SMP=y
++# Cortex-A7 r0p2: L2 set/way maintenance can overtake L1
++CONFIG_ARM_ERRATA_814220=y
+ CONFIG_VFP=y
+ CONFIG_NEON=y
+ # auto select
+@@ -12,9 +14,21 @@ CONFIG_ARM_THUMBEE=y
+ CONFIG_SCHED_MC=y
+ 
+ CONFIG_MODULES=y
++CONFIG_LOCALVERSION="-b8000h29"
++CONFIG_SOUND=y
++CONFIG_SND=y
++CONFIG_SND_TIMER=y
++CONFIG_SND_PCM=y
++CONFIG_SND_HRTIMER=y
++CONFIG_SND_MT6589_B8000=y
++# CONFIG_SND_SOC is not set
+ 
+ ### Drivers
+ CONFIG_OF=y
++CONFIG_ARM_APPENDED_DTB=y
++CONFIG_ARM_ATAG_DTB_COMPAT=y
++CONFIG_ARM_ATAG_DTB_COMPAT_CMDLINE_EXTEND=y
++CONFIG_MUSB_PIO_ONLY=y
+ # Automatically enabled
+ CONFIG_MTK_INFRACFG=y
+ 
+@@ -38,7 +52,9 @@ CONFIG_MTK_SMI=y
+ 
+ ## Display
+ CONFIG_DRM=y
+-CONFIG_DRM_SIMPLEDRM=y
++# mediatek-drm (OVL/RDMA/DSI, lenovo,b8000-panel) owns the display;
++# simpledrm would take the framebuffer without the clocks or backlight.
++# CONFIG_DRM_SIMPLEDRM is not set
+ CONFIG_DRM_MEDIATEK=y
+ CONFIG_DRM_PANEL=y
+ CONFIG_BACKLIGHT_CLASS_DEVICE=y
+@@ -169,8 +185,10 @@ CONFIG_KEYBOARD_MTK_PMIC=y
+ 
+ ## Battery
+ CONFIG_CHARGER_BQ24190=y
+-CONFIG_BATTERY_BQ27XXX=y
+-CONFIG_BATTERY_BQ27XXX_I2C=y
++# CONFIG_BATTERY_BQ27XXX is not set
++CONFIG_BATTERY_B8K=y
++CONFIG_MT6628_WMT=m
++CONFIG_MT6628_WLAN=m
+ 
+ ## Regulator
+ CONFIG_REGULATOR=y
+@@ -283,3 +301,50 @@ CONFIG_DEVTMPFS=y
+ CONFIG_SYSVIPC=y
+ CONFIG_TMPFS_POSIX_ACL=y
+ CONFIG_CGROUPS=y
++CONFIG_HZ_1000=y
++CONFIG_BACKLIGHT_MT6589_BLS=y
++CONFIG_MODULE_UNLOAD=y
++CONFIG_MODULE_FORCE_UNLOAD=y
++# Compressed swap in RAM: the tablet has 1 GB and no swap.
++CONFIG_ZRAM=y
++CONFIG_ZRAM_BACKEND_LZ4=y
++CONFIG_ZRAM_DEF_COMP_LZ4=y
++# Vibration motor (regulator-haptic on VIBR)
++CONFIG_INPUT_FF_MEMLESS=y
++CONFIG_INPUT_REGULATOR_HAPTIC=y
++# The MT6589 timer assist (upstream 7.1) keeps the arch timer counter
++# 64-bit, so each CPU has its own tick: no periodic tick on
++# idle CPUs, and timers finer than the 1 ms tick.
++CONFIG_NO_HZ_IDLE=y
++CONFIG_HIGH_RES_TIMERS=y
++# bubblewrap sandboxes (WebKitGTK, Flatpak)
++CONFIG_USER_NS=y
++# OTG boost switch for USB host (b8k-usb)
++CONFIG_REGULATOR_USERSPACE_CONSUMER=y
++# Netfilter for b8k-zapret (nfqws through an nftables queue)
++CONFIG_NETFILTER=y
++CONFIG_NETFILTER_ADVANCED=y
++CONFIG_NETFILTER_NETLINK_QUEUE=m
++CONFIG_NF_CONNTRACK=m
++CONFIG_NF_TABLES=m
++CONFIG_NF_TABLES_INET=y
++CONFIG_NF_TABLES_IPV4=y
++CONFIG_NF_TABLES_IPV6=y
++CONFIG_NFT_CT=m
++CONFIG_NFT_QUEUE=m
++CONFIG_NFT_REJECT=m
++# Front camera, stage 1: OV9760 and SENINF (MCLK, media device)
++CONFIG_MEDIA_SUPPORT=m
++CONFIG_MEDIA_SUPPORT_FILTER=y
++CONFIG_MEDIA_CAMERA_SUPPORT=y
++CONFIG_MEDIA_PLATFORM_SUPPORT=y
++CONFIG_VIDEO_DEV=m
++CONFIG_MEDIA_CONTROLLER=y
++CONFIG_VIDEO_V4L2_SUBDEV_API=y
++CONFIG_VIDEO_CAMERA_SENSOR=y
++CONFIG_VIDEO_OV9760=m
++CONFIG_MEDIA_PLATFORM_DRIVERS=y
++CONFIG_VIDEO_MT6589_SENINF=m
++# DMA-BUF heaps for libcamera's software ISP
++CONFIG_DMABUF_HEAPS=y
++CONFIG_DMABUF_HEAPS_SYSTEM=y
+diff --git a/drivers/gpu/drm/mediatek/mtk_crtc.c b/drivers/gpu/drm/mediatek/mtk_crtc.c
+index fcb16f3f7..3f6d8e2c6 100644
+--- a/drivers/gpu/drm/mediatek/mtk_crtc.c
++++ b/drivers/gpu/drm/mediatek/mtk_crtc.c
+@@ -39,6 +39,13 @@
+  * TODO: Needs update: this header is missing a bunch of member descriptions.
+  */
+ struct mtk_crtc {
++	/*
++	 * MT6589: DSI runs in the bootloader's video mode setup, which this
++	 * driver cannot re-program; tearing the OVL/RDMA path down on DPMS off
++	 * starves DSI and it never resyncs.  Keep the path running and only
++	 * drop the planes (the panel turns the backlight off).
++	 */
++	bool				hw_kept_on;
+ 	struct drm_crtc			base;
+ 	bool				enabled;
+ 
+@@ -666,6 +673,23 @@ static int mtk_crtc_enable_vblank(struct drm_crtc *crtc)
+ {
+ 	struct mtk_crtc *mtk_crtc = to_mtk_crtc(crtc);
+ 	struct mtk_ddp_comp *comp = mtk_crtc->ddp_comp[0];
++	unsigned int i;
++
++	/*
++	 * MT6589's OVL frame-complete IRQ is not periodic in the bootloader
++	 * handover pipeline.  RDMA0 frame-end is the real scanout boundary;
++	 * use it for DRM vblank or atomic commits wait ten seconds and Phosh
++	 * appears to stutter even when the composition work itself is cheap.
++	 */
++	if (of_machine_is_compatible("mediatek,mt6589")) {
++		for (i = 0; i < mtk_crtc->ddp_comp_nr; i++) {
++			comp = mtk_crtc->ddp_comp[i];
++			if (mtk_ddp_comp_get_type(comp->id) == MTK_DISP_RDMA) {
++				mtk_ddp_comp_enable_vblank(comp);
++				return 0;
++			}
++		}
++	}
+ 
+ 	mtk_ddp_comp_enable_vblank(comp);
+ 
+@@ -676,6 +700,17 @@ static void mtk_crtc_disable_vblank(struct drm_crtc *crtc)
+ {
+ 	struct mtk_crtc *mtk_crtc = to_mtk_crtc(crtc);
+ 	struct mtk_ddp_comp *comp = mtk_crtc->ddp_comp[0];
++	unsigned int i;
++
++	if (of_machine_is_compatible("mediatek,mt6589")) {
++		for (i = 0; i < mtk_crtc->ddp_comp_nr; i++) {
++			comp = mtk_crtc->ddp_comp[i];
++			if (mtk_ddp_comp_get_type(comp->id) == MTK_DISP_RDMA) {
++				mtk_ddp_comp_disable_vblank(comp);
++				return;
++			}
++		}
++	}
+ 
+ 	mtk_ddp_comp_disable_vblank(comp);
+ }
+@@ -783,6 +818,12 @@ static void mtk_crtc_atomic_enable(struct drm_crtc *crtc,
+ 
+ 	drm_dbg_driver(dev, "%s %d\n", __func__, crtc->base.id);
+ 
++	if (mtk_crtc->hw_kept_on) {
++		drm_crtc_vblank_on(crtc);
++		mtk_crtc->enabled = true;
++		return;
++	}
++
+ 	ret = mtk_ddp_comp_power_on(comp);
+ 	if (ret < 0) {
+ 		DRM_DEV_ERROR(comp->dev, "Failed to enable power domain: %d\n", ret);
+@@ -836,6 +877,20 @@ static void mtk_crtc_atomic_disable(struct drm_crtc *crtc,
+ 	drm_crtc_wait_one_vblank(crtc);
+ 
+ 	drm_crtc_vblank_off(crtc);
++	if (of_machine_is_compatible("mediatek,mt6589")) {
++		/* hw_kept_on event: complete it like mtk_crtc_ddp_hw_fini() */
++		if (crtc->state->event && !crtc->state->active) {
++			unsigned long flags;
++
++			spin_lock_irqsave(&crtc->dev->event_lock, flags);
++			drm_crtc_send_vblank_event(crtc, crtc->state->event);
++			crtc->state->event = NULL;
++			spin_unlock_irqrestore(&crtc->dev->event_lock, flags);
++		}
++		mtk_crtc->hw_kept_on = true;
++		mtk_crtc->enabled = false;
++		return;
++	}
+ 	mtk_crtc_ddp_hw_fini(mtk_crtc);
+ 	mtk_ddp_comp_power_off(comp);
+ 
+diff --git a/drivers/gpu/drm/mediatek/mtk_ddp_comp.c b/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
+index 9672ea1f9..9f5f67dfc 100644
+--- a/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
++++ b/drivers/gpu/drm/mediatek/mtk_ddp_comp.c
+@@ -555,6 +555,14 @@ static bool mtk_ddp_path_available(const unsigned int *path,
+ 	return true;
+ }
+ 
++enum mtk_ddp_comp_type mtk_ddp_comp_get_type(unsigned int comp_id)
++{
++	if (comp_id >= ARRAY_SIZE(mtk_ddp_matches))
++		return MTK_DDP_COMP_TYPE_MAX;
++
++	return mtk_ddp_matches[comp_id].type;
++}
++
+ int mtk_ddp_comp_get_id(struct device_node *node,
+ 			enum mtk_ddp_comp_type comp_type)
+ {
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+index 97a899e4b..652518159 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+@@ -165,6 +165,8 @@ struct mtk_disp_ovl {
+ 	const struct mtk_disp_ovl_data	*data;
+ 	void				(*vblank_cb)(void *data);
+ 	void				*vblank_cb_data;
++	/* MT6589: vblank comes from RDMA; the OVL interrupt is LK's leftover */
++	bool				lk_irq_only;
+ };
+ 
+ static irqreturn_t mtk_disp_ovl_irq_handler(int irq, void *dev_id)
+@@ -174,6 +176,11 @@ static irqreturn_t mtk_disp_ovl_irq_handler(int irq, void *dev_id)
+ 	/* Clear frame completion interrupt */
+ 	writel(0x0, priv->regs + DISP_REG_OVL_INTSTA);
+ 
++	if (priv->lk_irq_only) {
++		writel(0x0, priv->regs + DISP_REG_OVL_INTEN);
++		return IRQ_HANDLED;
++	}
++
+ 	if (!priv->vblank_cb)
+ 		return IRQ_NONE;
+ 
+@@ -384,6 +391,15 @@ void mtk_ovl_layer_on(struct device *dev, unsigned int idx,
+ 	else
+ 		gmc_value = gmc_thrshd_l | gmc_thrshd_l << 8 |
+ 			    gmc_thrshd_h << 16 | gmc_thrshd_h << 24;
++	/*
++	 * MT6589 (values the bootloader uses): full per-layer RDMA FIFO and
++	 * lower GMC thresholds; the MT2701 defaults underflow on this SoC.
++	 */
++	if (of_device_is_compatible(dev->of_node, "mediatek,mt6589-disp-ovl")) {
++		mtk_ddp_write(cmdq_pkt, 0x03ff0001, &ovl->cmdq_reg, ovl->regs,
++			      DISP_REG_OVL_RDMA_CTRL(idx));
++		gmc_value = 0x10101010;
++	}
+ 	mtk_ddp_write(cmdq_pkt, gmc_value,
+ 		      &ovl->cmdq_reg, ovl->regs, DISP_REG_OVL_RDMA_GMC(idx));
+ 	mtk_ddp_write_mask(cmdq_pkt, BIT(idx), &ovl->cmdq_reg, ovl->regs,
+@@ -638,6 +654,7 @@ static int mtk_disp_ovl_probe(struct platform_device *pdev)
+ #endif
+ 
+ 	priv->data = of_device_get_match_data(dev);
++	priv->lk_irq_only = of_machine_is_compatible("mediatek,mt6589");
+ 	platform_set_drvdata(pdev, priv);
+ 
+ 	ret = devm_request_irq(dev, irq, mtk_disp_ovl_irq_handler,
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_rdma.c b/drivers/gpu/drm/mediatek/mtk_disp_rdma.c
+index c9d41d75e..05600fb60 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_rdma.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_rdma.c
+@@ -210,6 +210,16 @@ void mtk_rdma_config(struct device *dev, unsigned int width,
+ 	reg = RDMA_FIFO_UNDERFLOW_EN |
+ 	      RDMA_FIFO_PSEUDO_SIZE(rdma_fifo_size) |
+ 	      RDMA_OUTPUT_VALID_FIFO_THRESHOLD(threshold);
++	/*
++	 * MT6589 FIFO is the 3840-byte line buffer LK programmed
++	 * (pseudo-size 0xF0). A threshold of 256 bytes starts the line
++	 * almost empty, so a scroll underruns and the panel shows a
++	 * translucent horizontally shifted copy. 0x80f000e0 keeps that
++	 * size, enables the underflow status bit, and waits until 3584
++	 * bytes are queued.
++	 */
++	if (of_device_is_compatible(dev->of_node, "mediatek,mt6589-disp-rdma"))
++		reg = 0x80f000e0;
+ 	mtk_ddp_write(cmdq_pkt, reg, &rdma->cmdq_reg, rdma->regs, DISP_REG_RDMA_FIFO_CON);
+ }
+ 
+diff --git a/drivers/gpu/drm/mediatek/mtk_drm_drv.c b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
+index c86a3f54f..ea2978585 100644
+--- a/drivers/gpu/drm/mediatek/mtk_drm_drv.c
++++ b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
+@@ -21,6 +21,7 @@
+ #include <drm/drm_fourcc.h>
+ #include <drm/drm_gem.h>
+ #include <drm/drm_gem_dma_helper.h>
++#include <drm/drm_damage_helper.h>
+ #include <drm/drm_gem_framebuffer_helper.h>
+ #include <drm/drm_ioctl.h>
+ #include <drm/drm_of.h>
+@@ -50,6 +51,9 @@ mtk_drm_mode_fb_create(struct drm_device *dev,
+ 	if (info->num_planes != 1)
+ 		return ERR_PTR(-EINVAL);
+ 
++	if (of_machine_is_compatible("mediatek,mt6589"))
++		return drm_gem_fb_create_with_dirty(dev, file, info, cmd);
++
+ 	return drm_gem_fb_create(dev, file, info, cmd);
+ }
+ 
+@@ -59,6 +63,14 @@ static const struct drm_mode_config_funcs mtk_drm_mode_config_funcs = {
+ 	.atomic_commit = drm_atomic_helper_commit,
+ };
+ 
++/* MT6589: RDMA0 is the line buffer after BLS, right before DSI. */
++static const unsigned int mt6589_mtk_ddp_main[] = {
++	DDP_COMPONENT_OVL0,
++	DDP_COMPONENT_BLS,
++	DDP_COMPONENT_RDMA0,
++	DDP_COMPONENT_DSI0,
++};
++
+ static const unsigned int mt2701_mtk_ddp_main[] = {
+ 	DDP_COMPONENT_OVL0,
+ 	DDP_COMPONENT_RDMA0,
+@@ -231,6 +243,13 @@ static const unsigned int mt8195_mtk_ddp_ext[] = {
+ 	DDP_COMPONENT_DP_INTF1,
+ };
+ 
++static const struct mtk_mmsys_driver_data mt6589_mmsys_driver_data = {
++	.main_path = mt6589_mtk_ddp_main,
++	.main_len = ARRAY_SIZE(mt6589_mtk_ddp_main),
++	.shadow_register = true,
++	.mmsys_dev_num = 1,
++};
++
+ static const struct mtk_mmsys_driver_data mt2701_mmsys_driver_data = {
+ 	.main_path = mt2701_mtk_ddp_main,
+ 	.main_len = ARRAY_SIZE(mt2701_mtk_ddp_main),
+@@ -332,6 +351,8 @@ static const struct mtk_mmsys_driver_data mt8365_mmsys_driver_data = {
+ };
+ 
+ static const struct of_device_id mtk_drm_of_ids[] = {
++	{ .compatible = "mediatek,mt6589-mmsys",
++	  .data = &mt6589_mmsys_driver_data},
+ 	{ .compatible = "mediatek,mt2701-mmsys",
+ 	  .data = &mt2701_mmsys_driver_data},
+ 	{ .compatible = "mediatek,mt7623-mmsys",
+@@ -600,10 +621,30 @@ static void mtk_drm_kms_deinit(struct drm_device *drm)
+ 
+ DEFINE_DRM_GEM_FOPS(mtk_drm_fops);
+ 
++/*
++ * MT6589 has no GPU: phoc renders with pixman straight into the dumb
++ * buffers.  Write-combined (uncached) buffers make every blend read go to
++ * DRAM and pinned one Cortex-A7 core at 100%.  Use cached buffers and flush
++ * the damaged area before scanout (mtk_plane_atomic_update()).
++ */
++static struct drm_gem_object *mtk_gem_create_object(struct drm_device *dev,
++						    size_t size)
++{
++	struct drm_gem_dma_object *obj;
++
++	obj = kzalloc(sizeof(*obj), GFP_KERNEL);
++	if (!obj)
++		return ERR_PTR(-ENOMEM);
++	obj->map_noncoherent = of_machine_is_compatible("mediatek,mt6589");
++
++	return &obj->base;
++}
++
+ static const struct drm_driver mtk_drm_driver = {
+ 	.driver_features = DRIVER_MODESET | DRIVER_GEM | DRIVER_ATOMIC,
+ 
+ 	DRM_GEM_DMA_DRIVER_OPS,
++	.gem_create_object = mtk_gem_create_object,
+ 	DRM_FBDEV_DMA_DRIVER_OPS,
+ 
+ 	.fops = &mtk_drm_fops,
+@@ -738,6 +779,8 @@ static const struct of_device_id mtk_ddp_comp_dt_ids[] = {
+ 	  .data = (void *)MTK_DISP_GAMMA, },
+ 	{ .compatible = "mediatek,mt8195-disp-merge",
+ 	  .data = (void *)MTK_DISP_MERGE },
++	{ .compatible = "mediatek,mt6589-disp-mutex",
++	  .data = (void *)MTK_DISP_MUTEX },
+ 	{ .compatible = "mediatek,mt2701-disp-mutex",
+ 	  .data = (void *)MTK_DISP_MUTEX },
+ 	{ .compatible = "mediatek,mt2712-disp-mutex",
+@@ -778,6 +821,8 @@ static const struct of_device_id mtk_ddp_comp_dt_ids[] = {
+ 	  .data = (void *)MTK_DISP_OVL_2L },
+ 	{ .compatible = "mediatek,mt8192-disp-postmask",
+ 	  .data = (void *)MTK_DISP_POSTMASK },
++	{ .compatible = "mediatek,mt6589-disp-bls",
++	  .data = (void *)MTK_DISP_BLS },
+ 	{ .compatible = "mediatek,mt2701-disp-pwm",
+ 	  .data = (void *)MTK_DISP_BLS },
+ 	{ .compatible = "mediatek,mt8167-disp-pwm",
+diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
+index 5aa71fcdc..6df5761fd 100644
+--- a/drivers/gpu/drm/mediatek/mtk_dsi.c
++++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
+@@ -220,6 +220,8 @@ struct mtk_dsi {
+ 	struct mtk_phy_timing phy_timing;
+ 	int refcount;
+ 	bool enabled;
++	bool lk_checked;
++	bool lk_handover;
+ 	bool lanes_ready;
+ 	u32 irq_data;
+ 	wait_queue_head_t irq_wait_queue;
+@@ -697,6 +699,22 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 	if (++dsi->refcount != 1)
+ 		return 0;
+ 
++	/*
++	 * MT6589 (B8000): the D-PHY/DSI programming that works for this panel
++	 * is only known from the bootloader. If LK left DSI running in video
++	 * mode, take it over as is and never reset or power it down.
++	 */
++	if (!dsi->lk_checked) {
++		dsi->lk_checked = true;
++		if (of_device_is_compatible(dev->of_node, "mediatek,mt6589-dsi") &&
++		    (readl(dsi->regs + DSI_START) & 1)) {
++			dsi->lk_handover = true;
++			dev_info(dev, "keeping bootloader DSI video mode setup\n");
++		}
++	}
++	if (dsi->lk_handover)
++		return 0;
++
+ 	ret = mipi_dsi_pixel_format_to_bpp(dsi->format);
+ 	if (ret < 0) {
+ 		dev_err(dev, "Unknown MIPI DSI format %d\n", dsi->format);
+@@ -761,6 +779,9 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
+ 	if (--dsi->refcount != 0)
+ 		return;
+ 
++	if (dsi->lk_handover)
++		return;
++
+ 	/*
+ 	 * mtk_dsi_stop() and mtk_dsi_start() is asymmetric, since
+ 	 * mtk_dsi_stop() should be called after mtk_crtc_atomic_disable(),
+@@ -792,6 +813,11 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi)
+ 	if (dsi->enabled)
+ 		return;
+ 
++	if (dsi->lk_handover) {
++		dsi->enabled = true;
++		return;
++	}
++
+ 	mtk_dsi_set_mode(dsi);
+ 	mtk_dsi_start(dsi);
+ 
+diff --git a/drivers/gpu/drm/mediatek/mtk_plane.c b/drivers/gpu/drm/mediatek/mtk_plane.c
+index 86c6f60ea..9e17df8fb 100644
+--- a/drivers/gpu/drm/mediatek/mtk_plane.c
++++ b/drivers/gpu/drm/mediatek/mtk_plane.c
+@@ -6,6 +6,8 @@
+ 
+ #include <drm/drm_atomic.h>
+ #include <drm/drm_atomic_helper.h>
++#include <drm/drm_damage_helper.h>
++#include <drm/drm_fb_dma_helper.h>
+ #include <drm/drm_atomic_uapi.h>
+ #include <drm/drm_blend.h>
+ #include <drm/drm_fourcc.h>
+@@ -210,6 +212,10 @@ static void mtk_plane_atomic_async_update(struct drm_plane *plane,
+ 	plane->state->dst.x1 = new_state->dst.x1;
+ 	plane->state->dst.y1 = new_state->dst.y1;
+ 
++	/* Flush non-coherent buffers (MT6589); whole fb if it changed. */
++	if (plane->state->fb != new_state->fb)
++		new_state->ignore_damage_clips = true;
++	drm_fb_dma_sync_non_coherent(plane->dev, plane->state, new_state);
+ 	mtk_plane_update_new_state(new_state, new_plane_state);
+ 	swap(plane->state->fb, new_state->fb);
+ 	wmb(); /* Make sure the above parameters are set before update */
+@@ -279,6 +285,7 @@ static void mtk_plane_atomic_disable(struct drm_plane *plane,
+ static void mtk_plane_atomic_update(struct drm_plane *plane,
+ 				    struct drm_atomic_state *state)
+ {
++	struct drm_plane_state *old_state;
+ 	struct drm_plane_state *new_state = drm_atomic_get_new_plane_state(state,
+ 									   plane);
+ 	struct mtk_plane_state *mtk_plane_state = to_mtk_plane_state(new_state);
+@@ -291,6 +298,16 @@ static void mtk_plane_atomic_update(struct drm_plane *plane,
+ 		return;
+ 	}
+ 
++	/*
++	 * No-op unless the buffer is non-coherent (MT6589).  FB_DAMAGE_CLIPS
++	 * are relative to the previously shown fb, but a compositor using
++	 * buffer age also repaints older damage into this fb: flush it all
++	 * when the fb changes, only the clips when the same fb is updated.
++	 */
++	old_state = drm_atomic_get_old_plane_state(state, plane);
++	if (!old_state || old_state->fb != new_state->fb)
++		new_state->ignore_damage_clips = true;
++	drm_fb_dma_sync_non_coherent(plane->dev, old_state, new_state);
+ 	mtk_plane_update_new_state(new_state, mtk_plane_state);
+ 	wmb(); /* Make sure the above parameters are set before update */
+ 	mtk_plane_state->pending.dirty = true;
+@@ -361,6 +378,9 @@ int mtk_plane_init(struct drm_device *dev, struct drm_plane *plane,
+ 			DRM_ERROR("failed to create property: blend_mode\n");
+ 	}
+ 
++	if (of_machine_is_compatible("mediatek,mt6589"))
++		drm_plane_enable_fb_damage_clips(plane);
++
+ 	drm_plane_helper_add(plane, &mtk_plane_helper_funcs);
+ 
+ 	return 0;
+diff --git a/drivers/gpu/drm/panel/panel-simple.c b/drivers/gpu/drm/panel/panel-simple.c
+index 38ca899a3..aa91599a0 100644
+--- a/drivers/gpu/drm/panel/panel-simple.c
++++ b/drivers/gpu/drm/panel/panel-simple.c
+@@ -5762,6 +5762,40 @@ static struct platform_driver panel_simple_platform_driver = {
+ 	.shutdown = panel_simple_platform_shutdown,
+ };
+ 
++/*
++ * Lenovo YOGA Tablet 10 (B8000) 1280x800 DSI video panel "cm_hx8896a01".
++ * Initialised by the bootloader; timings read back from the LK-programmed
++ * MT6589 DSI registers (4 lanes, RGB888, sync-event, 60.09 Hz).
++ */
++static const struct drm_display_mode lenovo_b8000_mode = {
++	.clock = 76130,
++	.hdisplay = 1280,
++	.hsync_start = 1280 + 186,
++	.hsync_end = 1280 + 186 + 10,
++	.htotal = 1280 + 186 + 10 + 45,
++	.vdisplay = 800,
++	.vsync_start = 800 + 21,
++	.vsync_end = 800 + 21 + 2,
++	.vtotal = 800 + 21 + 2 + 10,
++};
++
++static const struct panel_desc_dsi lenovo_b8000_panel = {
++	.desc = {
++		.modes = &lenovo_b8000_mode,
++		.num_modes = 1,
++		.bpc = 8,
++		.size = {
++			.width = 217,
++			.height = 136,
++		},
++		.connector_type = DRM_MODE_CONNECTOR_DSI,
++	},
++	/* LK: TXRX_CTRL HSTX_CKLP_EN set, i.e. non-continuous HS clock */
++	.flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_CLOCK_NON_CONTINUOUS,
++	.format = MIPI_DSI_FMT_RGB888,
++	.lanes = 4,
++};
++
+ static const struct drm_display_mode auo_b080uan01_mode = {
+ 	.clock = 154500,
+ 	.hdisplay = 1200,
+@@ -5998,6 +6032,9 @@ static const struct panel_desc_dsi osd101t2045_53ts = {
+ 
+ static const struct of_device_id dsi_of_match[] = {
+ 	{
++		.compatible = "lenovo,b8000-panel",
++		.data = &lenovo_b8000_panel,
++	}, {
+ 		.compatible = "auo,b080uan01",
+ 		.data = &auo_b080uan01
+ 	}, {
+diff --git a/drivers/input/keyboard/mtk-pmic-keys.c b/drivers/input/keyboard/mtk-pmic-keys.c
+index 990f3256f..34a996a18 100644
+--- a/drivers/input/keyboard/mtk-pmic-keys.c
++++ b/drivers/input/keyboard/mtk-pmic-keys.c
+@@ -21,6 +21,7 @@
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+ #include <linux/regmap.h>
++#include <linux/workqueue.h>
+ 
+ #define MTK_PMIC_RST_DU_MASK	GENMASK(9, 8)
+ #define MTK_PMIC_PWRKEY_RST	BIT(6)
+@@ -59,6 +60,8 @@ struct mtk_pmic_regs {
+ 	u32 homekey_puen_reg;
+ 	u32 homekey_puen_mask;
+ 	bool key_release_irq;
++	/* read the debounced status this long after the last raw-edge IRQ */
++	unsigned int settle_ms;
+ };
+ 
+ static const struct mtk_pmic_regs mt6320_regs = {
+@@ -72,6 +75,7 @@ static const struct mtk_pmic_regs mt6320_regs = {
+ 	.rst_lprst_mask = MTK_PMIC_RST_DU_MASK,
+ 	.homekey_puen_reg = MT6320_GPIO_SMT_CON3,
+ 	.homekey_puen_mask = BIT(8),
++	.settle_ms = 50,
+ };
+ 
+ static const struct mtk_pmic_regs mt6397_regs = {
+@@ -157,12 +161,15 @@ struct mtk_pmic_keys_info {
+ 	int irq;
+ 	int irq_r; /* optional: release irq if different */
+ 	bool wakeup:1;
++	bool pressed;
++	struct delayed_work work;
+ };
+ 
+ struct mtk_pmic_keys {
+ 	struct input_dev *input_dev;
+ 	struct device *dev;
+ 	struct regmap *regmap;
++	unsigned int settle_ms;
+ 	struct mtk_pmic_keys_info keys[MTK_PMIC_MAX_KEY_COUNT];
+ };
+ 
+@@ -218,11 +225,50 @@ static void mtk_pmic_keys_lp_reset_setup(struct mtk_pmic_keys *keys,
+ 	regmap_update_bits(keys->regmap, regs->pmic_rst_reg, mask, value);
+ }
+ 
++/*
++ * MT6320 raises the key IRQ on the raw, bouncing edges (about a dozen IRQs
++ * per press) before the debounced status bit follows, so reading the bit in
++ * the IRQ thread loses most presses and can leave the key stuck down. Sample
++ * it once the bouncing has stopped and keep polling while the key is held.
++ */
++static void mtk_pmic_keys_settle_work(struct work_struct *work)
++{
++	struct mtk_pmic_keys_info *info =
++		container_of(to_delayed_work(work), struct mtk_pmic_keys_info, work);
++	unsigned int delay = msecs_to_jiffies(info->keys->settle_ms);
++	u32 key_deb;
++	bool pressed;
++
++	if (regmap_read(info->keys->regmap, info->regs->deb_reg, &key_deb))
++		return;
++	pressed = !(key_deb & info->regs->deb_mask);
++	if (pressed != info->pressed) {
++		info->pressed = pressed;
++		input_report_key(info->keys->input_dev, info->keycode, pressed);
++		input_sync(info->keys->input_dev);
++	}
++	if (pressed)
++		schedule_delayed_work(&info->work, delay);
++}
++
++static void mtk_pmic_keys_cancel_work(void *data)
++{
++	struct mtk_pmic_keys_info *info = data;
++
++	cancel_delayed_work_sync(&info->work);
++}
++
+ static irqreturn_t mtk_pmic_keys_irq_handler_thread(int irq, void *data)
+ {
+ 	struct mtk_pmic_keys_info *info = data;
+ 	u32 key_deb, pressed;
+ 
++	if (info->keys->settle_ms) {
++		mod_delayed_work(system_wq, &info->work,
++				 msecs_to_jiffies(info->keys->settle_ms));
++		return IRQ_HANDLED;
++	}
++
+ 	regmap_read(info->keys->regmap, info->regs->deb_reg, &key_deb);
+ 
+ 	key_deb &= info->regs->deb_mask;
+@@ -244,6 +290,13 @@ static int mtk_pmic_key_setup(struct mtk_pmic_keys *keys,
+ 	int ret;
+ 
+ 	info->keys = keys;
++	if (keys->settle_ms) {
++		INIT_DELAYED_WORK(&info->work, mtk_pmic_keys_settle_work);
++		ret = devm_add_action_or_reset(keys->dev,
++					       mtk_pmic_keys_cancel_work, info);
++		if (ret)
++			return ret;
++	}
+ 
+ 	ret = regmap_update_bits(keys->regmap, info->regs->intsel_reg,
+ 				 info->regs->intsel_mask,
+@@ -362,6 +415,7 @@ static int mtk_pmic_keys_probe(struct platform_device *pdev)
+ 	keys->dev = &pdev->dev;
+ 	keys->regmap = pmic_chip->regmap;
+ 	mtk_pmic_regs = of_id->data;
++	keys->settle_ms = mtk_pmic_regs->settle_ms;
+ 
+ 	keys->input_dev = input_dev = devm_input_allocate_device(keys->dev);
+ 	if (!input_dev) {
+diff --git a/drivers/input/rmi4/rmi_i2c.c b/drivers/input/rmi4/rmi_i2c.c
+index a75289482..820c6ca82 100644
+--- a/drivers/input/rmi4/rmi_i2c.c
++++ b/drivers/input/rmi4/rmi_i2c.c
+@@ -162,11 +162,28 @@ static int rmi_i2c_read_block(struct rmi_transport_dev *xport, u16 addr,
+ 			goto exit;
+ 	}
+ 
+-	retval = i2c_transfer(client->adapter, msgs, ARRAY_SIZE(msgs));
+-	if (retval == ARRAY_SIZE(msgs))
+-		retval = 0; /* success */
+-	else if (retval >= 0)
+-		retval = -EIO;
++	if (client->adapter->quirks &&
++	    client->adapter->quirks->max_comb_2nd_msg_len &&
++	    len > client->adapter->quirks->max_comb_2nd_msg_len) {
++		/*
++		 * The adapter cannot read this much in a combined write/read
++		 * transfer (e.g. MT6577/MT6589: 31 bytes). RMI4 keeps the
++		 * register address, so send it and read in two transfers.
++		 */
++		retval = i2c_transfer(client->adapter, &msgs[0], 1);
++		if (retval == 1)
++			retval = i2c_transfer(client->adapter, &msgs[1], 1);
++		if (retval == 1)
++			retval = 0;
++		else if (retval >= 0)
++			retval = -EIO;
++	} else {
++		retval = i2c_transfer(client->adapter, msgs, ARRAY_SIZE(msgs));
++		if (retval == ARRAY_SIZE(msgs))
++			retval = 0; /* success */
++		else if (retval >= 0)
++			retval = -EIO;
++	}
+ 
+ exit:
+ 	rmi_dbg(RMI_DEBUG_XPORT, &client->dev,
+diff --git a/drivers/media/i2c/Kconfig b/drivers/media/i2c/Kconfig
+index 8f2ba4121..f6b9fce79 100644
+--- a/drivers/media/i2c/Kconfig
++++ b/drivers/media/i2c/Kconfig
+@@ -725,6 +725,17 @@ config VIDEO_OV9650
+ 	  This is a V4L2 sensor driver for the Omnivision
+ 	  OV9650 and OV9652 camera sensors.
+ 
++config VIDEO_OV9760
++	tristate "OmniVision OV9760 sensor support"
++	depends on OF && GPIOLIB
++	select V4L2_CCI_I2C
++	help
++	  This is a Video4Linux2 sensor driver for the OmniVision OV9760
++	  1.6 Mpixel RAW10 camera with one MIPI CSI-2 lane.
++
++	  To compile this driver as a module, choose M here: the
++	  module's name is ov9760.
++
+ config VIDEO_OV9734
+ 	tristate "OmniVision OV9734 sensor support"
+ 	depends on ACPI || COMPILE_TEST
+diff --git a/drivers/media/i2c/Makefile b/drivers/media/i2c/Makefile
+index 90b276a74..6abb5097c 100644
+--- a/drivers/media/i2c/Makefile
++++ b/drivers/media/i2c/Makefile
+@@ -123,6 +123,7 @@ obj-$(CONFIG_VIDEO_OV9282) += ov9282.o
+ obj-$(CONFIG_VIDEO_OV9640) += ov9640.o
+ obj-$(CONFIG_VIDEO_OV9650) += ov9650.o
+ obj-$(CONFIG_VIDEO_OV9734) += ov9734.o
++obj-$(CONFIG_VIDEO_OV9760) += ov9760.o
+ obj-$(CONFIG_VIDEO_RDACM20) += rdacm20.o
+ obj-$(CONFIG_VIDEO_RDACM21) += rdacm21.o
+ obj-$(CONFIG_VIDEO_RJ54N1) += rj54n1cb0c.o
+diff --git a/drivers/media/platform/mediatek/Kconfig b/drivers/media/platform/mediatek/Kconfig
+index 84104e2cd..eb298a076 100644
+--- a/drivers/media/platform/mediatek/Kconfig
++++ b/drivers/media/platform/mediatek/Kconfig
+@@ -7,3 +7,16 @@ source "drivers/media/platform/mediatek/mdp/Kconfig"
+ source "drivers/media/platform/mediatek/vcodec/Kconfig"
+ source "drivers/media/platform/mediatek/vpu/Kconfig"
+ source "drivers/media/platform/mediatek/mdp3/Kconfig"
++
++config VIDEO_MT6589_SENINF
++	tristate "MediaTek MT6589 SENINF sensor interface"
++	depends on ARCH_MEDIATEK || COMPILE_TEST
++	depends on VIDEO_DEV && COMMON_CLK && PM
++	select MEDIA_CONTROLLER
++	select V4L2_FWNODE
++	select VIDEO_V4L2_SUBDEV_API
++	select VIDEOBUF2_DMA_CONTIG
++	help
++	  The camera receive path of the MediaTek MT6589: the sensor master
++	  clock (MCLK), the CSI-2 receiver (SENINF, MIPI-RX) and raw frames
++	  through the ISP pass 1 to memory (IMGO), as a V4L2 video device.
+diff --git a/drivers/media/platform/mediatek/Makefile b/drivers/media/platform/mediatek/Makefile
+index 38e6ba917..5eeb51607 100644
+--- a/drivers/media/platform/mediatek/Makefile
++++ b/drivers/media/platform/mediatek/Makefile
+@@ -4,3 +4,4 @@ obj-y += mdp/
+ obj-y += vcodec/
+ obj-y += vpu/
+ obj-y += mdp3/
++obj-$(CONFIG_VIDEO_MT6589_SENINF) += mt6589-seninf.o
+diff --git a/drivers/mmc/core/queue.c b/drivers/mmc/core/queue.c
+index 39fcb662c..b7bf462bb 100644
+--- a/drivers/mmc/core/queue.c
++++ b/drivers/mmc/core/queue.c
+@@ -295,6 +295,12 @@ static blk_status_t mmc_mq_queue_rq(struct blk_mq_hw_ctx *hctx,
+ 
+ 	if (!(req->rq_flags & RQF_DONTPREP)) {
+ 		req_to_mmc_queue_req(req)->retries = 0;
++		/*
++		 * The mmc_queue_req is reused per tag: clear the single-block
++		 * recovery flag left by a failed request, or every later
++		 * request on this tag is split into 512-byte transfers.
++		 */
++		req_to_mmc_queue_req(req)->flags = 0;
+ 		req->rq_flags |= RQF_DONTPREP;
+ 	}
+ 
+diff --git a/drivers/mmc/host/mtk-sd.c b/drivers/mmc/host/mtk-sd.c
+index b2680cc05..a9e336b98 100644
+--- a/drivers/mmc/host/mtk-sd.c
++++ b/drivers/mmc/host/mtk-sd.c
+@@ -507,6 +507,7 @@ struct msdc_host {
+ 	unsigned char timing;
+ 	bool vqmmc_enabled;
+ 	u32 latch_ck;
++	bool sample_falling;	/* sample cmd/rdata/wdata on falling edge */
+ 	u32 hs400_ds_delay;
+ 	u32 hs400_ds_dly3;
+ 	u32 hs200_cmd_int_delay; /* cmd internal delay for HS200/SDR104 */
+@@ -1503,8 +1504,33 @@ static void msdc_cmd_next(struct msdc_host *host,
+ 		msdc_start_data(host, cmd, cmd->data);
+ }
+ 
++/* B8K debug: force MSDC_IOCON (sampling edges) at runtime, -1 = off */
++static int b8k_iocon = -1;
++module_param(b8k_iocon, int, 0644);
++
+ static void msdc_ops_request(struct mmc_host *mmc, struct mmc_request *mrq)
+ {
++	if (b8k_iocon >= 0) {
++		struct msdc_host *h = mmc_priv(mmc);
++
++		if (h->internal_cd == false && readl(h->base + MSDC_IOCON) != (u32)b8k_iocon)
++			writel(b8k_iocon, h->base + MSDC_IOCON);
++	}
++	/* B8K_REQDBG: histogram of data commands */
++	static atomic_t b8k_rq, b8k_single, b8k_multi, b8k_sbc;
++	if (mrq->data) {
++		int n = atomic_inc_return(&b8k_rq);
++		if (mrq->data->blocks == 1)
++			atomic_inc(&b8k_single);
++		else
++			atomic_inc(&b8k_multi);
++		if (mrq->sbc)
++			atomic_inc(&b8k_sbc);
++		if (n % 5000 == 0)
++			pr_info("B8K_REQDBG rq=%d single=%d multi=%d sbc=%d last op=%u blocks=%u blksz=%u\n",
++				n, atomic_read(&b8k_single), atomic_read(&b8k_multi), atomic_read(&b8k_sbc),
++				mrq->cmd->opcode, mrq->data->blocks, mrq->data->blksz);
++	}
+ 	struct msdc_host *host = mmc_priv(mmc);
+ 
+ 	host->error = 0;
+@@ -1604,12 +1630,12 @@ static void msdc_data_xfer_done(struct msdc_host *host, u32 events,
+ 		ret = readl_poll_timeout_atomic(host->base + MSDC_DMA_CTRL, val,
+ 						!(val & MSDC_DMA_CTRL_STOP), 1, 20000);
+ 		if (ret)
+-			dev_dbg(host->dev, "DMA stop timed out\n");
++			dev_info(host->dev, "B8K DMA stop timed out\n");
+ 
+ 		ret = readl_poll_timeout_atomic(host->base + MSDC_DMA_CFG, val,
+ 						!(val & MSDC_DMA_CFG_STS), 1, 20000);
+ 		if (ret)
+-			dev_dbg(host->dev, "DMA inactive timed out\n");
++			dev_info(host->dev, "B8K DMA inactive timed out\n");
+ 
+ 		sdr_clr_bits(host->base + MSDC_INTEN, data_ints_mask);
+ 		dev_dbg(host->dev, "DMA stop\n");
+@@ -1617,7 +1643,9 @@ static void msdc_data_xfer_done(struct msdc_host *host, u32 events,
+ 		if ((events & MSDC_INT_XFER_COMPL) && (!stop || !stop->error)) {
+ 			data->bytes_xfered = data->blocks * data->blksz;
+ 		} else {
+-			dev_dbg(host->dev, "interrupt events: %x\n", events);
++			dev_info_ratelimited(host->dev, "B8K_DATERR events=%x cmd=%u blocks=%u sbc=%d stop=%d dma_cfg=%x\n",
++				 events, mrq->cmd->opcode, data->blocks, !!mrq->sbc, stop ? stop->error : 0,
++				 readl(host->base + MSDC_DMA_CFG));
+ 			msdc_reset_hw(host);
+ 			host->error |= REQ_DAT_ERR;
+ 			data->bytes_xfered = 0;
+@@ -1812,6 +1840,25 @@ static irqreturn_t msdc_irq(int irq, void *dev_id)
+ {
+ 	struct msdc_host *host = (struct msdc_host *) dev_id;
+ 	struct mmc_host *mmc = mmc_from_priv(host);
++	/* B8K_IRQDBG: count calls, empty calls and event bits */
++	static atomic_t b8k_calls, b8k_empty, b8k_bits[32];
++	{
++		u32 ev = readl(host->base + MSDC_INT) & readl(host->base + MSDC_INTEN);
++		int i, n = atomic_inc_return(&b8k_calls);
++
++		if (!ev)
++			atomic_inc(&b8k_empty);
++		for (i = 0; i < 32; i++)
++			if (ev & BIT(i))
++				atomic_inc(&b8k_bits[i]);
++		if (n % 20000 == 0) {
++			dev_info(host->dev, "B8K_IRQDBG calls=%d empty=%d INT=%08x INTEN=%08x b12=%d b13=%d b8=%d b3=%d b6=%d\n",
++				 n, atomic_read(&b8k_empty), readl(host->base + MSDC_INT),
++				 readl(host->base + MSDC_INTEN), atomic_read(&b8k_bits[12]),
++				 atomic_read(&b8k_bits[13]), atomic_read(&b8k_bits[8]),
++				 atomic_read(&b8k_bits[3]), atomic_read(&b8k_bits[6]));
++		}
++	}
+ 
+ 	while (true) {
+ 		struct mmc_request *mrq;
+@@ -1926,6 +1973,9 @@ static void msdc_init_hw(struct msdc_host *host)
+ 	}
+ 	writel(0, host->base + MSDC_IOCON);
+ 	sdr_set_field(host->base + MSDC_IOCON, MSDC_IOCON_DDLSEL, 0);
++	if (host->sample_falling)
++		sdr_set_bits(host->base + MSDC_IOCON, MSDC_IOCON_RSPL |
++			     MSDC_IOCON_DSPL | MSDC_IOCON_W_DSPL);
+ 
+ 	/*
+ 	 * Patch bit 0 and 1 are completely rewritten, but for patch bit 2
+@@ -2890,6 +2940,9 @@ static void msdc_of_property_parse(struct platform_device *pdev,
+ {
+ 	struct mmc_host *mmc = mmc_from_priv(host);
+ 
++	/* Vendor B8000 msdc0_hw: cmd/rdata/wdata edge = MSDC_SMPL_FALLING */
++	host->sample_falling = of_property_read_bool(pdev->dev.of_node,
++						    "mediatek,sample-falling-edge");
+ 	of_property_read_u32(pdev->dev.of_node, "mediatek,latch-ck",
+ 			     &host->latch_ck);
+ 
+diff --git a/drivers/net/wireless/mediatek/Kconfig b/drivers/net/wireless/mediatek/Kconfig
+index bd4db1282..3bf57700e 100644
+--- a/drivers/net/wireless/mediatek/Kconfig
++++ b/drivers/net/wireless/mediatek/Kconfig
+@@ -13,4 +13,5 @@ config WLAN_VENDOR_MEDIATEK
+ if WLAN_VENDOR_MEDIATEK
+ source "drivers/net/wireless/mediatek/mt7601u/Kconfig"
+ source "drivers/net/wireless/mediatek/mt76/Kconfig"
++source "drivers/net/wireless/mediatek/mt6628/Kconfig"
+ endif # WLAN_VENDOR_MEDIATEK
+diff --git a/drivers/net/wireless/mediatek/Makefile b/drivers/net/wireless/mediatek/Makefile
+index 806172659..8dc2387ed 100644
+--- a/drivers/net/wireless/mediatek/Makefile
++++ b/drivers/net/wireless/mediatek/Makefile
+@@ -1,3 +1,4 @@
+ # SPDX-License-Identifier: GPL-2.0-only
+ obj-$(CONFIG_MT7601U)	+= mt7601u/
+ obj-$(CONFIG_MT76_CORE)	+= mt76/
++obj-$(CONFIG_MT6628_WMT)	+= mt6628/
+diff --git a/drivers/phy/mediatek/Makefile b/drivers/phy/mediatek/Makefile
+index 73f2614a1..5b21ee489 100644
+--- a/drivers/phy/mediatek/Makefile
++++ b/drivers/phy/mediatek/Makefile
+@@ -21,5 +21,6 @@ obj-$(CONFIG_PHY_MTK_MIPI_CSI_0_5)	+= phy-mtk-mipi-csi-0-5.o
+ phy-mtk-mipi-dsi-drv-y			:= phy-mtk-mipi-dsi.o
+ phy-mtk-mipi-dsi-drv-y			+= phy-mtk-mipi-dsi-mt6589.o
+ phy-mtk-mipi-dsi-drv-y			+= phy-mtk-mipi-dsi-mt8173.o
++phy-mtk-mipi-dsi-drv-y			+= phy-mtk-mipi-dsi-mt6589.o
+ phy-mtk-mipi-dsi-drv-y			+= phy-mtk-mipi-dsi-mt8183.o
+ obj-$(CONFIG_PHY_MTK_MIPI_DSI)		+= phy-mtk-mipi-dsi-drv.o
+diff --git a/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6589.c b/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6589.c
+index 5a0a44328..8b9b6301a 100644
+--- a/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6589.c
++++ b/drivers/phy/mediatek/phy-mtk-mipi-dsi-mt6589.c
+@@ -1,346 +1,143 @@
+ // SPDX-License-Identifier: GPL-2.0
+ /*
+- * MediaTek MT6589 MIPI D-PHY driver
++ * MT6589 MIPI TX (DSI D-PHY) PLL.
+  *
+- * Copyright (c) 2026 MediaTek Inc.
+- * Based on downstream mt6589 dsi_drv.c
++ * The lane/top/bandgap registers match MT8173, but the MPPLL is different:
++ * MIPITX_PLL_CON0 (0x50) carries the whole divider set (vendor Lenovo 3.4
++ * kernel, mediatek/platform/mt6589/kernel/drivers/video/dsi_drv.c,
++ * DSI_PHY_clk_setting()):
++ *   [0] PLL_EN, [7:1] FBK_DIV, [9:8] PRE_DIV, [11:10] FBK_SEL,
++ *   [13:12] TXDIV0, [15:14] TXDIV1, [31:16] loop filter (BIC/BIR/BP/BC/BR)
++ * data rate = 26 MHz * (FBK_DIV + 1) * FBK_SEL * 2 / (TXDIV0 * TXDIV1 * PRE_DIV)
++ * with the 2-bit codes 0/1/2 meaning x1/x2/x4.
+  */
+ 
+-#include <linux/bitops.h>
+-#include <linux/clk.h>
+-#include <linux/delay.h>
+-#include <linux/module.h>
+-#include <linux/of.h>
+-#include <linux/platform_device.h>
+-#include <linux/phy/phy.h>
++#include <linux/bitfield.h>
++#include <linux/math.h>
+ 
+ #include "phy-mtk-io.h"
+ #include "phy-mtk-mipi-dsi.h"
+ 
+-/* MT6589 MIPI TX PHY registers (offsets relative to PHY base) */
+-#define MIPITX_DSI_CON			0x00
+-#define MIPITX_DSI_LANE0		0x04
+-#define MIPITX_DSI_LANE1		0x08
+-#define MIPITX_DSI_LANE2		0x0c
+-#define MIPITX_DSI_LANE3		0x10
+-#define MIPITX_DSI_CLK_LANE		0x14
+-#define MIPITX_DSI_TOP_CON		0x40
+-#define MIPITX_DSI_BG_CON		0x44
+-#define MIPITX_DSI_PLL_CON0		0x50
+-#define MIPITX_DSI_PLL_PWR		0x60
+-#define MIPITX_DSI_SW_CTRL		0x80
+-#define MIPITX_DSI_SW_CTRL_CON0		0x84
+-#define MIPITX_DSI_SW_CTRL_CON1		0x88
+-
+-/* PLL configuration entry: raw register values from downstream pll_config[] */
+-struct mt6589_pll_config {
+-	u8 txdiv0;	/* TXDIV0 field (2 bits) */
+-	u8 txdiv1;	/* TXDIV1 field (2 bits) */
+-	u8 fbk_sel;	/* FBK_SEL  (2 bits) */
+-	u8 fbk_div;	/* FBK_DIV  (7 bits) */
+-	u8 pre_div;	/* PRE_DIV  (2 bits) */
+-	u8 rg_br;	/* RG_BR    (2 bits) */
+-	u8 rg_bc;	/* RG_BC    (2 bits) */
+-	u8 rg_bir;	/* RG_BIR   (4 bits) */
+-	u8 rg_bic;	/* RG_BIC   (4 bits) */
+-	u8 rg_bp;	/* RG_BP    (4 bits) */
+-};
+-
+-/*
+- * PLL configuration table (50 entries) taken from MT6589 downstream.
+- * Each entry corresponds to a pre‑defined output frequency.
+- */
+-static const struct mt6589_pll_config pll_config[] = {
+-	{1,1,1,0x1E,1,2,3,8,4,0xC},
+-	{1,1,1,0x0F,0,2,2,4,1,0xC},
+-	{1,1,1,0x20,1,2,3,9,4,0xC},
+-	{1,1,1,0x10,0,2,2,4,1,0xC},
+-	{1,1,1,0x22,1,2,3,9,4,0xC},
+-	{1,1,1,0x11,0,2,2,4,1,0xC},
+-	{1,1,1,0x24,1,2,3,0xA,5,0xC},
+-	{1,1,1,0x12,0,2,2,5,2,0xC},
+-	{1,1,1,0x26,1,2,3,0xA,4,0xC},
+-	{1,1,1,0x13,0,2,2,5,2,0xC},
+-	{1,1,1,0x28,1,2,3,0xA,4,0xC},
+-	{1,1,1,0x14,0,2,2,5,2,0xC},
+-	{1,1,1,0x2A,1,2,3,0xB,5,0xC},
+-	{1,1,1,0x15,0,2,2,6,2,0xC},
+-	{1,1,1,0x2C,1,2,3,0xB,5,0xC},
+-	{1,1,1,0x16,0,2,2,6,2,0xC},
+-	{1,1,1,0x2E,1,2,3,0xC,5,0xC},
+-	{1,1,1,0x17,0,2,2,6,2,0xC},
+-	{1,1,1,0x30,1,2,3,0xD,5,0xC},
+-	{1,1,1,0x18,0,2,2,6,2,0xC},
+-	{1,1,1,0x32,1,2,3,0xE,6,0xC},
+-	{1,1,1,0x19,0,2,2,6,2,0xC},
+-	{1,1,1,0x34,1,1,3,0x7,6,0x6},
+-	{1,1,1,0x1A,0,2,2,7,2,0xC},
+-	{1,1,1,0x36,1,1,3,0x7,7,0x6},
+-	{1,0,0,0x1B,0,2,2,5,2,0x8},
+-	{1,0,0,0x38,1,2,2,0xA,5,0x8},
+-	{1,0,1,0x1C,1,2,2,0xA,5,0x8},
+-	{1,0,1,0x3A,3,1,3,5,3,0x8},
+-	{1,0,1,0x0E,0,2,2,5,2,0x9},
+-	{1,0,1,0x3C,3,1,3,5,3,0x8},
+-	{1,0,1,0x1E,1,1,2,5,5,0x4},
+-	{1,0,1,0x3E,3,1,3,5,3,0x8},
+-	{1,0,1,0x0F,0,2,2,5,2,0xA},
+-	{1,0,1,0x40,3,1,3,5,3,0x8},
+-	{1,0,1,0x20,1,1,2,6,5,0x4},
+-	{1,0,1,0x42,3,1,3,6,3,0x8},
+-	{1,0,1,0x10,0,2,2,6,2,0xA},
+-	{1,0,1,0x44,3,1,3,6,3,0x8},
+-	{1,0,1,0x22,1,1,2,6,6,0x4},
+-	{1,0,1,0x46,3,1,3,6,4,0x8},
+-	{1,0,1,0x11,0,2,2,5,2,0xA},
+-	{1,0,1,0x48,3,1,3,6,4,0x8},
+-	{1,0,1,0x24,1,1,2,6,6,0x4},
+-	{1,0,1,0x4A,3,1,3,7,4,0x8},
+-	{1,0,1,0x12,0,2,2,5,2,0xC},
+-	{1,0,1,0x4C,3,1,3,7,4,0x8},
+-	{1,0,1,0x26,1,1,2,7,6,0x4},
+-	{1,0,1,0x4E,3,1,3,7,4,0x8},
+-	{1,0,1,0x13,0,2,2,5,2,0xC},
+-};
+-
+-/* Convert raw divider field to actual division factor */
+-static u8 div_factor(u8 raw)
+-{
+-	switch (raw) {
+-	case 0: return 1;
+-	case 1: return 2;
+-	case 2:
+-	case 3: return 4;
+-	default: return 4;
+-	}
+-}
+-
+-/* Calculate the MIPI lane data rate (Hz) produced by a PLL configuration */
+-static unsigned long mt6589_pll_rate(const struct mt6589_pll_config *cfg)
+-{
+-	unsigned int fbk = cfg->fbk_div + 1;
+-	unsigned int fbk_sel = div_factor(cfg->fbk_sel);
+-	unsigned int pre = div_factor(cfg->pre_div);
+-	unsigned int div1 = div_factor(cfg->txdiv0);
+-	unsigned int div2 = div_factor(cfg->txdiv1);
+-	/*
+-	 * Lane data rate [Mbps] = 26 * (fbk_div + 1) * fbk_sel * 2 /
+-	 *                         (txdiv0 * txdiv1 * pre_div)
+-	 *
+-	 * The *2 accounts for DDR (differential) signalling: each clock edge
+-	 * carries one bit, so the full bit rate is twice the PLL output clock.
+-	 * The downstream LCM_DSI_6589_PLL_CLOCK_* enum values (201.5, 208 ...)
+-	 * are HS clock frequencies (half the bit rate); the full lane data rates
+-	 * produced by this table are 403, 416 ... Mbps.
+-	 */
+-	unsigned int mbps = 26 * fbk * fbk_sel * 2 / (div1 * div2 * pre);
+-
+-	return mbps * 1000000UL;
+-}
+-
+-/* Find the table entry whose output rate is closest to the target */
+-static const struct mt6589_pll_config *mt6589_pll_find_closest(unsigned long rate_hz)
+-{
+-	unsigned long best_diff = ULONG_MAX;
+-	const struct mt6589_pll_config *best = NULL;
+-	int i;
+-
+-	for (i = 0; i < ARRAY_SIZE(pll_config); i++) {
+-		unsigned long r = mt6589_pll_rate(&pll_config[i]);
+-		unsigned long diff = r > rate_hz ? r - rate_hz : rate_hz - r;
+-
+-		if (diff < best_diff) {
+-			best_diff = diff;
+-			best = &pll_config[i];
+-		}
+-	}
+-	return best;
+-}
+-
+-/* Program the PLL dividers and analog tuning values */
+-static void mt6589_mipi_tx_set_pll(struct mtk_mipi_tx *mipi_tx,
+-				   const struct mt6589_pll_config *cfg)
+-{
+-	void __iomem *base = mipi_tx->regs;
+-	u32 val;
+-
+-	/* Assemble PLL_CON0 value without PLL_EN (bit0) */
+-	val = (cfg->rg_br  << 30) |
+-	      (cfg->rg_bc  << 28) |
+-	      (cfg->rg_bp  << 24) |
+-	      (cfg->rg_bir << 20) |
+-	      (cfg->rg_bic << 16) |
+-	      (cfg->txdiv1 << 14) |
+-	      (cfg->txdiv0 << 12) |
+-	      (cfg->fbk_sel << 10) |
+-	      (cfg->pre_div <<  8) |
+-	      (cfg->fbk_div <<  1);
+-
+-	writel(val, base + MIPITX_DSI_PLL_CON0);
+-	/* Now enable the PLL */
+-	val |= BIT(0);
+-	writel(val, base + MIPITX_DSI_PLL_CON0);
+-}
+-
+-/* --- Clock operations for the PLL --- */
+-
+-static int mt6589_mipi_tx_pll_prepare(struct clk_hw *hw)
++#define MIPITX_DSI_CON		0x00
++#define MIPITX_DSI_CLOCK_LANE	0x04
++#define MIPITX_DSI_DATA_LANE3	0x14
++#define MIPITX_DSI_TOP_CON	0x40
++#define MIPITX_DSI_BG_CON	0x44
++#define MIPITX_DSI_PLL_CON0	0x50
++#define MIPITX_DSI_PLL_CHG	0x60
++#define MIPITX_DSI_SW_CTRL	0x80
++#define MIPITX_DSI_SW_CTRL_CON0	0x84
++
++#define MT6589_PLL_EN		BIT(0)
++#define MT6589_FBK_DIV		GENMASK(7, 1)
++#define MT6589_PRE_DIV		GENMASK(9, 8)
++#define MT6589_FBK_SEL		GENMASK(11, 10)
++#define MT6589_TXDIV0		GENMASK(13, 12)
++#define MT6589_TXDIV1		GENMASK(15, 14)
++#define MT6589_LOOP_FILTER	GENMASK(31, 16)
++/* Loop filter value the bootloader programs for this SoC. */
++#define MT6589_LOOP_FILTER_DEF	0xac41
++
++static int mtk_mipi_tx_mt6589_pll_prepare(struct clk_hw *hw)
+ {
+ 	struct mtk_mipi_tx *mipi_tx = mtk_mipi_tx_from_clk_hw(hw);
+ 	void __iomem *base = mipi_tx->regs;
+-	const struct mt6589_pll_config *cfg;
++	/* (TXDIV0, TXDIV1) codes giving x1, x2, x4, x8, x16 */
++	static const u8 div_codes[][2] = { {0, 0}, {1, 0}, {1, 1}, {2, 1}, {2, 2} };
++	u64 rate = mipi_tx->data_rate;
++	unsigned int i, div = 1;
++	u32 fbk, con0, reg;
++
++	/* Keep the VCO (rate * post divider) around 1..2.1 GHz like the vendor. */
++	for (i = 0; i < ARRAY_SIZE(div_codes); i++, div <<= 1)
++		if (rate * div >= 1000000000ULL)
++			break;
++	if (i == ARRAY_SIZE(div_codes)) {
++		i--;
++		div >>= 1;
++	}
+ 
+-	cfg = mt6589_pll_find_closest(mipi_tx->data_rate);
+-	if (!cfg)
++	/* FBK_SEL = x2, PRE_DIV = x1: rate * div = 104 MHz * (FBK_DIV + 1) */
++	fbk = DIV_ROUND_CLOSEST_ULL(rate * div, 104000000) - 1;
++	if (fbk > 127)
+ 		return -EINVAL;
+ 
+-	dev_dbg(mipi_tx->dev, "PLL prepare: target %lu Hz, selected entry rate %lu Hz\n",
+-		(unsigned long)mipi_tx->data_rate,
+-		(unsigned long)mt6589_pll_rate(cfg));
++	dev_info(mipi_tx->dev, "prepare: %u bps, div x%u, fbk %u -> %llu bps\n",
++		 mipi_tx->data_rate, div, fbk,
++		 div_u64(104000000ULL * (fbk + 1), div));
+ 
+-	/* Keep the analog PHY under software control while initializing it. */
+-	mtk_phy_set_bits(base + MIPITX_DSI_SW_CTRL, BIT(0));
++	con0 = FIELD_PREP(MT6589_LOOP_FILTER, MT6589_LOOP_FILTER_DEF) |
++	       FIELD_PREP(MT6589_TXDIV1, div_codes[i][1]) |
++	       FIELD_PREP(MT6589_TXDIV0, div_codes[i][0]) |
++	       FIELD_PREP(MT6589_FBK_SEL, 1) |
++	       FIELD_PREP(MT6589_PRE_DIV, 0) |
++	       FIELD_PREP(MT6589_FBK_DIV, fbk);
+ 
+-	/* Step 1: Enable bandgap and LDO core */
+-	mtk_phy_update_bits(base + MIPITX_DSI_BG_CON, 0x3, 0x3);
+-	mtk_phy_update_bits(base + MIPITX_DSI_CON, 0x3, 0x3);
++	mtk_phy_set_bits(base + MIPITX_DSI_SW_CTRL, BIT(0));	/* SW mode */
++	mtk_phy_set_bits(base + MIPITX_DSI_BG_CON, 0x3);
++	mtk_phy_set_bits(base + MIPITX_DSI_CON, 0x3);
+ 	usleep_range(1000, 1100);
++	mtk_phy_update_bits(base + MIPITX_DSI_PLL_CHG, 0x600, 0x400);
++	writel(con0, base + MIPITX_DSI_PLL_CON0);
++	mtk_phy_set_bits(base + MIPITX_DSI_PLL_CON0, MT6589_PLL_EN);
+ 	usleep_range(1000, 1100);
+-
+-	/* Step 2: PLL power-up sequence. */
+-	mtk_phy_update_bits(base + MIPITX_DSI_PLL_PWR, 0x600, 0x400);
+-	mt6589_mipi_tx_set_pll(mipi_tx, cfg);
+-	usleep_range(1000, 1100);
+-	mtk_phy_update_bits(base + MIPITX_DSI_PLL_PWR, 0x600, 0x600);
++	mtk_phy_update_bits(base + MIPITX_DSI_PLL_CHG, 0x600, 0x600);
+ 	usleep_range(1000, 1100);
+ 
+-	return 0;
+-}
+-
+-static void mt6589_mipi_tx_pll_unprepare(struct clk_hw *hw)
+-{
+-	struct mtk_mipi_tx *mipi_tx = mtk_mipi_tx_from_clk_hw(hw);
+-	void __iomem *base = mipi_tx->regs;
+-
+-	dev_dbg(mipi_tx->dev, "PLL unprepare\n");
++	for (reg = MIPITX_DSI_CLOCK_LANE; reg <= MIPITX_DSI_DATA_LANE3; reg += 4)
++		mtk_phy_set_bits(base + reg, BIT(0));
+ 
+-	/* Make sure the analog block remains under software control. */
+-	mtk_phy_set_bits(base + MIPITX_DSI_SW_CTRL, BIT(0));
+-
+-	/* Power down the PLL block first. */
+-	mtk_phy_update_bits(base + MIPITX_DSI_PLL_PWR, 0x600, 0);
+-
+-	/* Restore default divider settings. */
+-	mtk_phy_update_bits(base + MIPITX_DSI_PLL_CON0, 0xF0FE, 0x26);
+-
+-	/* Disable PLL */
+-	mtk_phy_clear_bits(base + MIPITX_DSI_PLL_CON0, BIT(0));
++	mtk_phy_set_bits(base + MIPITX_DSI_TOP_CON, BIT(1));
+ 	usleep_range(1000, 1100);
++	mtk_phy_clear_bits(base + MIPITX_DSI_TOP_CON, BIT(11));
+ 
+-	/* Power down analog blocks. */
+-	mtk_phy_update_bits(base + MIPITX_DSI_CON, 0x3, 0);
+-	mtk_phy_update_bits(base + MIPITX_DSI_BG_CON, 0x3, 0);
++	/* DP/DN to mark-1, then hand the pads back to the DSI controller. */
++	mtk_phy_update_bits(base + MIPITX_DSI_SW_CTRL_CON0, 0x600, 0x200);
+ 	usleep_range(1000, 1100);
+-}
++	mtk_phy_update_bits(base + MIPITX_DSI_SW_CTRL_CON0, 0x600, 0x600);
++	mtk_phy_clear_bits(base + MIPITX_DSI_SW_CTRL, BIT(0));
+ 
+-static int mt6589_mipi_tx_pll_set_rate(struct clk_hw *hw, unsigned long rate,
+-				       unsigned long parent_rate)
+-{
+-	struct mtk_mipi_tx *mipi_tx = mtk_mipi_tx_from_clk_hw(hw);
+-
+-	dev_dbg(mipi_tx->dev, "set rate: %lu Hz\n", rate);
+-	mipi_tx->data_rate = rate;
+ 	return 0;
+ }
+ 
+-static unsigned long mt6589_mipi_tx_pll_recalc_rate(struct clk_hw *hw,
+-						    unsigned long parent_rate)
++static void mtk_mipi_tx_mt6589_pll_unprepare(struct clk_hw *hw)
+ {
+ 	struct mtk_mipi_tx *mipi_tx = mtk_mipi_tx_from_clk_hw(hw);
+-	return mipi_tx->data_rate;
++	void __iomem *base = mipi_tx->regs;
++	u32 reg;
++
++	mtk_phy_clear_bits(base + MIPITX_DSI_PLL_CON0, MT6589_PLL_EN);
++	for (reg = MIPITX_DSI_CLOCK_LANE; reg <= MIPITX_DSI_DATA_LANE3; reg += 4)
++		mtk_phy_clear_bits(base + reg, BIT(0));
++	mtk_phy_clear_bits(base + MIPITX_DSI_TOP_CON, BIT(1));
++	mtk_phy_clear_bits(base + MIPITX_DSI_CON, 0x3);
++	mtk_phy_clear_bits(base + MIPITX_DSI_BG_CON, 0x3);
+ }
+ 
+-static int mt6589_mipi_tx_pll_determine_rate(struct clk_hw *hw,
+-					     struct clk_rate_request *req)
++static int mtk_mipi_tx_mt6589_pll_determine_rate(struct clk_hw *hw,
++						 struct clk_rate_request *req)
+ {
+-	req->rate = clamp_val(req->rate, 50000000, 1250000000);
++	req->rate = clamp_val(req->rate, 50000000, 1000000000);
++
+ 	return 0;
+ }
+ 
+-static const struct clk_ops mt6589_mipi_tx_pll_ops = {
+-	.prepare = mt6589_mipi_tx_pll_prepare,
+-	.unprepare = mt6589_mipi_tx_pll_unprepare,
+-	.set_rate = mt6589_mipi_tx_pll_set_rate,
+-	.recalc_rate = mt6589_mipi_tx_pll_recalc_rate,
+-	.determine_rate = mt6589_mipi_tx_pll_determine_rate,
++static const struct clk_ops mtk_mipi_tx_mt6589_pll_ops = {
++	.prepare = mtk_mipi_tx_mt6589_pll_prepare,
++	.unprepare = mtk_mipi_tx_mt6589_pll_unprepare,
++	.determine_rate = mtk_mipi_tx_mt6589_pll_determine_rate,
++	.set_rate = mtk_mipi_tx_pll_set_rate,
++	.recalc_rate = mtk_mipi_tx_pll_recalc_rate,
+ };
+ 
+-/* --- PHY signal enable / disable --- */
+-
+-static void mt6589_mipi_tx_power_on_signal(struct phy *phy)
++/* Lanes are powered together with the PLL (vendor order). */
++static void mtk_mipi_tx_mt6589_signal_nop(struct phy *phy)
+ {
+-	struct mtk_mipi_tx *mipi_tx = phy_get_drvdata(phy);
+-	void __iomem *base = mipi_tx->regs;
+-
+-	/* Enable LDO output on all data lanes and clock lane */
+-	mtk_phy_set_bits(base + MIPITX_DSI_LANE0, BIT(0));
+-	mtk_phy_set_bits(base + MIPITX_DSI_LANE1, BIT(0));
+-	mtk_phy_set_bits(base + MIPITX_DSI_LANE2, BIT(0));
+-	mtk_phy_set_bits(base + MIPITX_DSI_LANE3, BIT(0));
+-	mtk_phy_set_bits(base + MIPITX_DSI_CLK_LANE, BIT(0));
+-
+-	/* Enable HS bias */
+-	mtk_phy_set_bits(base + MIPITX_DSI_TOP_CON, BIT(1));
+-	usleep_range(1000, 1100);
+-
+-	/* Clear the downstream TOP_CON bit 11. */
+-	mtk_phy_clear_bits(base + MIPITX_DSI_TOP_CON, BIT(11));
+-
+-	/* Set DP/DN to mark-1 state: first 0x200, then 0x600 */
+-	writel(0x200, base + MIPITX_DSI_SW_CTRL_CON0);
+-	usleep_range(1000, 1100);
+-	writel(0x600, base + MIPITX_DSI_SW_CTRL_CON0);
+-	usleep_range(1000, 1100);
+-
+-	/* Return control to DSI host */
+-	writel(0, base + MIPITX_DSI_SW_CTRL);
+-}
+-
+-static void mt6589_mipi_tx_power_off_signal(struct phy *phy)
+-{
+-	struct mtk_mipi_tx *mipi_tx = phy_get_drvdata(phy);
+-	void __iomem *base = mipi_tx->regs;
+-
+-	/* Clear the software-controlled lane state first. */
+-	writel(0, base + MIPITX_DSI_SW_CTRL_CON0);
+-	writel(0, base + MIPITX_DSI_SW_CTRL_CON1);
+-
+-	/* Take software control. */
+-	writel(1, base + MIPITX_DSI_SW_CTRL);
+-
+-	/* Match downstream shutdown ordering. */
+-	mtk_phy_set_bits(base + MIPITX_DSI_TOP_CON, BIT(11));
+-
+-	/* Disable all lane LDOs */
+-	mtk_phy_clear_bits(base + MIPITX_DSI_LANE0, BIT(0));
+-	mtk_phy_clear_bits(base + MIPITX_DSI_LANE1, BIT(0));
+-	mtk_phy_clear_bits(base + MIPITX_DSI_LANE2, BIT(0));
+-	mtk_phy_clear_bits(base + MIPITX_DSI_LANE3, BIT(0));
+-	mtk_phy_clear_bits(base + MIPITX_DSI_CLK_LANE, BIT(0));
+-
+-	/* Disable HS bias */
+-	mtk_phy_clear_bits(base + MIPITX_DSI_TOP_CON, BIT(1));
+-	usleep_range(1000, 1100);
+ }
+ 
+-/* Platform data exported for binding */
+ const struct mtk_mipitx_data mt6589_mipitx_data = {
+-	.mppll_preserve = 0, /* not required? */
+-	.mipi_tx_clk_ops = &mt6589_mipi_tx_pll_ops,
+-	.mipi_tx_enable_signal = mt6589_mipi_tx_power_on_signal,
+-	.mipi_tx_disable_signal = mt6589_mipi_tx_power_off_signal,
++	.mppll_preserve = 0,
++	.mipi_tx_clk_ops = &mtk_mipi_tx_mt6589_pll_ops,
++	.mipi_tx_enable_signal = mtk_mipi_tx_mt6589_signal_nop,
++	.mipi_tx_disable_signal = mtk_mipi_tx_mt6589_signal_nop,
+ };
+-EXPORT_SYMBOL_GPL(mt6589_mipitx_data);
+-
+-MODULE_DESCRIPTION("MediaTek MT6589 MIPI TX PHY driver");
+-MODULE_LICENSE("GPL");
+diff --git a/drivers/pmdomain/mediatek/mt6589-pm-domains.h b/drivers/pmdomain/mediatek/mt6589-pm-domains.h
+index dea93a6aa..b54647291 100644
+--- a/drivers/pmdomain/mediatek/mt6589-pm-domains.h
++++ b/drivers/pmdomain/mediatek/mt6589-pm-domains.h
+@@ -57,6 +57,8 @@ static const struct scpsys_domain_data scpsys_domain_data_mt6589[] = {
+ 		.ctl_offs = SPM_DIS_PWR_CON,
+ 		.sram_pdn_bits = GENMASK(11, 8),
+ 		.sram_pdn_ack_bits = GENMASK(15, 12),
++		/* B8000: keep the display that LK set up (DSI/BLS) alive */
++		.caps = MTK_SCPD_ALWAYS_ON,
+ 		.pwr_sta_offs = SPM_PWR_STATUS,
+ 		.pwr_sta2nd_offs = SPM_PWR_STATUS_2ND,
+ 	},
+@@ -79,7 +81,7 @@ static const struct scpsys_domain_data scpsys_domain_data_mt6589[] = {
+ 		.sta_mask = PWR_STATUS_ISP,
+ 		.ctl_offs = SPM_ISP_PWR_CON,
+ 		.sram_pdn_bits = GENMASK(11, 8),
+-		.sram_pdn_ack_bits = GENMASK(15, 12),
++		.sram_pdn_ack_bits = GENMASK(13, 12),
+ 		.pwr_sta_offs = SPM_PWR_STATUS,
+ 		.pwr_sta2nd_offs = SPM_PWR_STATUS_2ND,
+ 	},
+diff --git a/drivers/power/supply/Kconfig b/drivers/power/supply/Kconfig
+index 83392ed6a..39f8a3ab0 100644
+--- a/drivers/power/supply/Kconfig
++++ b/drivers/power/supply/Kconfig
+@@ -1165,4 +1165,12 @@ config MACSMC_POWER
+ 
+ 	  Say Y or M here if you have an Apple Silicon based Mac.
+ 
++config BATTERY_B8K
++	tristate "Lenovo B8000-H MT6320 battery gauge"
++	depends on ARCH_MEDIATEK
++	help
++	  Report battery voltage and an OCV-derived capacity estimate using the
++	  MT6320 AUXADC on Lenovo YOGA Tablet 10 B8000-H systems without a
++	  dedicated fuel-gauge IC.
++
+ endif # POWER_SUPPLY
+diff --git a/drivers/power/supply/Makefile b/drivers/power/supply/Makefile
+index 7ee839dca..e2e2c9d8a 100644
+--- a/drivers/power/supply/Makefile
++++ b/drivers/power/supply/Makefile
+@@ -130,4 +130,5 @@ obj-$(CONFIG_BATTERY_UG3105)	+= ug3105_battery.o
+ obj-$(CONFIG_CHARGER_QCOM_SMB2)	+= qcom_smbx.o
+ obj-$(CONFIG_FUEL_GAUGE_MM8013)	+= mm8013.o
+ obj-$(CONFIG_MACSMC_POWER)	+= macsmc-power.o
++obj-$(CONFIG_BATTERY_B8K)	+= b8k-battery.o
+ obj-$(CONFIG_CHARGER_MAX77759)	+= max77759_charger.o
+diff --git a/drivers/soc/mediatek/mtk-mmsys.c b/drivers/soc/mediatek/mtk-mmsys.c
+index 4f6ed9241..7587b339c 100644
+--- a/drivers/soc/mediatek/mtk-mmsys.c
++++ b/drivers/soc/mediatek/mtk-mmsys.c
+@@ -15,6 +15,7 @@
+ 
+ #include "mtk-mmsys.h"
+ #include "mt6589-dispsys.h"
++#include "mt6589-mmsys.h"
+ #include "mt8167-mmsys.h"
+ #include "mt8173-mmsys.h"
+ #include "mt8183-mmsys.h"
+@@ -26,6 +27,12 @@
+ 
+ #define MMSYS_SW_RESET_PER_REG 32
+ 
++static const struct mtk_mmsys_driver_data mt6589_mmsys_driver_data = {
++	.clk_driver = "clk-mt6589-disp",
++	.routes = mt6589_mmsys_routing_table,
++	.num_routes = ARRAY_SIZE(mt6589_mmsys_routing_table),
++};
++
+ static const struct mtk_mmsys_driver_data mt2701_mmsys_driver_data = {
+ 	.clk_driver = "clk-mt2701-mm",
+ 	.routes = mmsys_default_routing_table,
+@@ -468,6 +475,7 @@ static void mtk_mmsys_remove(struct platform_device *pdev)
+ }
+ 
+ static const struct of_device_id of_match_mtk_mmsys[] = {
++	{ .compatible = "mediatek,mt6589-mmsys", .data = &mt6589_mmsys_driver_data },
+ 	{ .compatible = "mediatek,mt2701-mmsys", .data = &mt2701_mmsys_driver_data },
+ 	{ .compatible = "mediatek,mt2712-mmsys", .data = &mt2712_mmsys_driver_data },
+ 	{ .compatible = "mediatek,mt6589-dispsys", .data = &mt6589_dispsys_driver_data },
+diff --git a/drivers/soc/mediatek/mtk-mutex.c b/drivers/soc/mediatek/mtk-mutex.c
+index 38179e8cd..b1f2b2f01 100644
+--- a/drivers/soc/mediatek/mtk-mutex.c
++++ b/drivers/soc/mediatek/mtk-mutex.c
+@@ -288,6 +288,14 @@
+ #define MT2712_MUTEX_MOD2_DISP_AAL1		33
+ #define MT2712_MUTEX_MOD2_DISP_OD1		34
+ 
++/* MT6589 (vendor ddp_path.c): mutex MOD bit per engine */
++#define MT6589_MUTEX_MOD_DISP_OVL		2
++#define MT6589_MUTEX_MOD_DISP_COLOR		3
++#define MT6589_MUTEX_MOD_DISP_WDMA0		5
++#define MT6589_MUTEX_MOD_DISP_RDMA0		7
++#define MT6589_MUTEX_MOD_DISP_RDMA1		8
++#define MT6589_MUTEX_MOD_DISP_BLS		9
++
+ #define MT2701_MUTEX_MOD_DISP_OVL		3
+ #define MT2701_MUTEX_MOD_DISP_WDMA		6
+ #define MT2701_MUTEX_MOD_DISP_COLOR		7
+@@ -368,6 +376,15 @@ struct mtk_mutex_ctx {
+ 	struct cmdq_client_reg		cmdq_reg;
+ };
+ 
++static const u8 mt6589_mutex_mod[DDP_COMPONENT_ID_MAX] = {
++	[DDP_COMPONENT_BLS] = MT6589_MUTEX_MOD_DISP_BLS,
++	[DDP_COMPONENT_COLOR0] = MT6589_MUTEX_MOD_DISP_COLOR,
++	[DDP_COMPONENT_OVL0] = MT6589_MUTEX_MOD_DISP_OVL,
++	[DDP_COMPONENT_RDMA0] = MT6589_MUTEX_MOD_DISP_RDMA0,
++	[DDP_COMPONENT_RDMA1] = MT6589_MUTEX_MOD_DISP_RDMA1,
++	[DDP_COMPONENT_WDMA0] = MT6589_MUTEX_MOD_DISP_WDMA0,
++};
++
+ static const u8 mt2701_mutex_mod[DDP_COMPONENT_ID_MAX] = {
+ 	[DDP_COMPONENT_BLS] = MT2701_MUTEX_MOD_DISP_BLS,
+ 	[DDP_COMPONENT_COLOR0] = MT2701_MUTEX_MOD_DISP_COLOR,
+@@ -730,6 +747,16 @@ static const u16 mt8195_mutex_sof[DDP_MUTEX_SOF_MAX] = {
+ 		MT8195_MUTEX_SOF_DP_INTF1 | MT8195_MUTEX_EOF_DP_INTF1,
+ };
+ 
++/* Same MOD/SOF layout as MT2701; no dedicated mutex clock gate. */
++static const struct mtk_mutex_data mt6589_mutex_driver_data = {
++	.mutex_mod = mt6589_mutex_mod,
++	.mutex_sof = mt2712_mutex_sof,
++	.mutex_mod_reg = MT2701_MUTEX0_MOD0,
++	.mutex_mod1_reg = MT2701_MUTEX0_MOD1,
++	.mutex_sof_reg = MT2701_MUTEX0_SOF0,
++	.no_clk = true,
++};
++
+ static const struct mtk_mutex_data mt2701_mutex_driver_data = {
+ 	.mutex_mod = mt2701_mutex_mod,
+ 	.mutex_sof = mt2712_mutex_sof,
+@@ -1130,6 +1157,7 @@ static int mtk_mutex_probe(struct platform_device *pdev)
+ }
+ 
+ static const struct of_device_id mutex_driver_dt_match[] = {
++	{ .compatible = "mediatek,mt6589-disp-mutex", .data = &mt6589_mutex_driver_data },
+ 	{ .compatible = "mediatek,mt2701-disp-mutex", .data = &mt2701_mutex_driver_data },
+ 	{ .compatible = "mediatek,mt2712-disp-mutex", .data = &mt2712_mutex_driver_data },
+ 	{ .compatible = "mediatek,mt6795-disp-mutex", .data = &mt6795_mutex_driver_data },
+diff --git a/drivers/usb/musb/mediatek.c b/drivers/usb/musb/mediatek.c
+index d72be4530..8ee3083b9 100644
+--- a/drivers/usb/musb/mediatek.c
++++ b/drivers/usb/musb/mediatek.c
+@@ -206,6 +206,32 @@ static irqreturn_t generic_interrupt(int irq, void *__hci)
+ 		musb_writeb(musb->mregs, MUSB_FADDR, 0);
+ 	}
+ 
++	{
++		/* B8000H-DBG: trace the first data-endpoint interrupts. */
++		static int dbg_n;
++
++		if ((musb->int_rx || (musb->int_tx & ~1)) && dbg_n < 40) {
++			dbg_n++;
++			pr_info("B8000H-DBG irq#%d usb=%02x tx=%04x rx=%04x txe=%04x rxe=%04x l1s=%08x l1m=%08x\n",
++				dbg_n, musb->int_usb, musb->int_tx, musb->int_rx,
++				musb_readw(musb->mregs, MUSB_INTRTXE),
++				musb_readw(musb->mregs, MUSB_INTRRXE),
++				musb_readl(musb->mregs, USB_L1INTS),
++				musb_readl(musb->mregs, USB_L1INTM));
++		}
++	}
++
++	{
++		extern int b8k_rx_seen;
++		static int dbg3;
++
++		if (b8k_rx_seen && dbg3 < 20) {
++			dbg3++;
++			pr_info("B8000H-DBG3 after-rx irq#%d usb=%02x tx=%04x rx=%04x l1s=%08x\n",
++				dbg3, musb->int_usb, musb->int_tx, musb->int_rx,
++				musb_readl(musb->mregs, USB_L1INTS));
++		}
++	}
+ 	if (musb->int_usb || musb->int_tx || musb->int_rx)
+ 		retval = musb_interrupt(musb);
+ 
+@@ -512,10 +538,23 @@ static int mtk_musb_probe(struct platform_device *pdev)
+ 		glue->phy_mode = PHY_MODE_USB_DEVICE;
+ 		glue->role = USB_ROLE_DEVICE;
+ 		break;
+-	case USB_DR_MODE_OTG:
++	case USB_DR_MODE_OTG: {
++		struct device_node *conn __free(device_node) =
++			of_get_child_by_name(np, "connector");
++
++		/*
++		 * Without a connector nothing sets a role: stay a device
++		 * until userspace asks for host.
++		 */
++		if (!conn) {
++			glue->phy_mode = PHY_MODE_USB_DEVICE;
++			glue->role = USB_ROLE_DEVICE;
++			break;
++		}
+ 		glue->phy_mode = PHY_MODE_USB_OTG;
+ 		glue->role = USB_ROLE_NONE;
+ 		break;
++	}
+ 	default:
+ 		return dev_err_probe(&pdev->dev, -EINVAL,
+ 				"Error 'dr_mode' property\n");
+diff --git a/drivers/usb/musb/musb_gadget.c b/drivers/usb/musb/musb_gadget.c
+index 016d3f3fc..2389c0001 100644
+--- a/drivers/usb/musb/musb_gadget.c
++++ b/drivers/usb/musb/musb_gadget.c
+@@ -516,6 +516,11 @@ void musb_g_tx(struct musb *musb, u8 epnum)
+ /*
+  * Context: controller locked, IRQs blocked, endpoint selected
+  */
++int b8k_rx_seen;
++EXPORT_SYMBOL_GPL(b8k_rx_seen);
++static int b8k_dbg2;
++#define B8K(fmt, ...) do { if (b8k_dbg2 < 60) { b8k_dbg2++; pr_info("B8000H-DBG2 " fmt "\n", ##__VA_ARGS__); } } while (0)
++
+ static void rxstate(struct musb *musb, struct musb_request *req)
+ {
+ 	const u8		epnum = req->epnum;
+@@ -764,9 +769,11 @@ static void rxstate(struct musb *musb, struct musb_request *req)
+ 			fifo_count = min_t(unsigned int,
+ 					request->length - request->actual,
+ 					(unsigned int)fifo_count);
++			B8K("rx ep%d pre-read cnt=%u len=%u csr=%04x", epnum, fifo_count, request->length, musb_readw(epio, MUSB_RXCSR));
+ 			musb_read_fifo(musb_ep->hw_ep, fifo_count, (u8 *)
+ 					(request->buf + request->actual));
+ 			request->actual += fifo_count;
++			B8K("rx ep%d read ok first=%02x csr=%04x", epnum, ((u8 *)request->buf)[0], musb_readw(epio, MUSB_RXCSR));
+ 
+ 			/* REVISIT if we left anything in the fifo, flush
+ 			 * it and report -EOVERFLOW
+@@ -776,13 +783,22 @@ static void rxstate(struct musb *musb, struct musb_request *req)
+ 			csr |= MUSB_RXCSR_P_WZC_BITS;
+ 			csr &= ~MUSB_RXCSR_RXPKTRDY;
+ 			musb_writew(epio, MUSB_RXCSR, csr);
++			b8k_rx_seen = 1;
++			B8K("rx ep%d acked wrote=%04x now=%04x", epnum, csr, musb_readw(epio, MUSB_RXCSR));
++		} else {
++			B8K("rx ep%d pktrdy but actual=%u>=len=%u", epnum, request->actual, request->length);
+ 		}
++	} else {
++		B8K("rx ep%d no pktrdy csr=%04x", epnum, csr);
+ 	}
+ 
+ 	/* reach the end or short packet detected */
+ 	if (request->actual == request->length ||
+-	    fifo_count < musb_ep->packet_sz)
++	    fifo_count < musb_ep->packet_sz) {
++		B8K("rx ep%d giveback actual=%u", epnum, request->actual);
+ 		musb_g_giveback(musb_ep, request, 0);
++		B8K("rx ep%d giveback done", epnum);
++	}
+ }
+ 
+ /*
+@@ -807,6 +823,18 @@ void musb_g_rx(struct musb *musb, u8 epnum)
+ 	musb_ep_select(mbase, epnum);
+ 
+ 	req = next_request(musb_ep);
++	{
++		/* B8000H-DBG */
++		static int dbg_rx;
++
++		if (dbg_rx < 40) {
++			dbg_rx++;
++			pr_info("B8000H-DBG g_rx#%d ep%d req=%d rxcsr=%04x rxcount=%u\n",
++				dbg_rx, epnum, req ? 1 : 0,
++				musb_readw(epio, MUSB_RXCSR),
++				musb_readw(epio, MUSB_RXCOUNT));
++		}
++	}
+ 	if (!req)
+ 		return;
+ 
+diff --git a/drivers/video/backlight/Kconfig b/drivers/video/backlight/Kconfig
+index a7a3fbaf7..851f03160 100644
+--- a/drivers/video/backlight/Kconfig
++++ b/drivers/video/backlight/Kconfig
+@@ -289,6 +289,14 @@ config BACKLIGHT_MAX8925
+ 	  If you have a LCD backlight connected to the WLED output of MAX8925
+ 	  WLED output, say Y here to enable this driver.
+ 
++config BACKLIGHT_MT6589_BLS
++	tristate "MediaTek MT6589 BLS PWM backlight"
++	depends on ARCH_MEDIATEK || COMPILE_TEST
++	depends on OF
++	help
++	  LCD backlight driven by the PWM of the MT6589 display BLS block
++	  (Lenovo B8000-H).
++
+ config BACKLIGHT_MT6370
+ 	tristate "MediaTek MT6370 Backlight Driver"
+ 	depends on MFD_MT6370
+diff --git a/drivers/video/backlight/Makefile b/drivers/video/backlight/Makefile
+index 794820a98..08007e201 100644
+--- a/drivers/video/backlight/Makefile
++++ b/drivers/video/backlight/Makefile
+@@ -52,6 +52,7 @@ obj-$(CONFIG_BACKLIGHT_MP3309C)		+= mp3309c.o
+ obj-$(CONFIG_BACKLIGHT_MT6370)		+= mt6370-backlight.o
+ obj-$(CONFIG_BACKLIGHT_OMAP1)		+= omap1_bl.o
+ obj-$(CONFIG_BACKLIGHT_PANDORA)		+= pandora_bl.o
++obj-$(CONFIG_BACKLIGHT_MT6589_BLS)	+= mt6589-bls-bl.o
+ obj-$(CONFIG_BACKLIGHT_PWM)		+= pwm_bl.o
+ obj-$(CONFIG_BACKLIGHT_QCOM_WLED)	+= qcom-wled.o
+ obj-$(CONFIG_BACKLIGHT_RT4831)		+= rt4831-backlight.o
+diff --git a/drivers/watchdog/mtk_wdt.c b/drivers/watchdog/mtk_wdt.c
+index e2783dee7..868e46cab 100644
+--- a/drivers/watchdog/mtk_wdt.c
++++ b/drivers/watchdog/mtk_wdt.c
+@@ -78,6 +78,7 @@ struct mtk_wdt_dev {
+ 	bool disable_wdt_extrst;
+ 	bool reset_by_toprgu;
+ 	bool has_swsysrst_en;
++	bool mt6589_restart;
+ };
+ 
+ struct mtk_wdt_data {
+@@ -239,10 +240,21 @@ static int mtk_wdt_restart(struct watchdog_device *wdt_dev,
+ 
+ 	wdt_base = mtk_wdt->wdt_base;
+ 
++	/* The MT6589 preloader uses bit 4 to bypass the power key after reset. */
++	if (mtk_wdt->mt6589_restart)
++		writel(WDT_RST_RELOAD, wdt_base + WDT_RST);
++
+ 	/* Enable reset in order to issue a system reset instead of an IRQ */
+ 	reg = readl(wdt_base + WDT_MODE);
+ 	reg &= ~WDT_MODE_IRQ_EN;
++	if (mtk_wdt->mt6589_restart) {
++		/* Match the stock kernel's restart sequence for this SoC. */
++		reg &= ~(WDT_MODE_EN | WDT_MODE_DUAL_EN);
++		reg |= WDT_MODE_EXRST_EN | WDT_MODE_AUTO_START;
++	}
+ 	writel(reg | WDT_MODE_KEY, wdt_base + WDT_MODE);
++	if (mtk_wdt->mt6589_restart)
++		udelay(100);
+ 
+ 	while (1) {
+ 		writel(WDT_SWRST_KEY, wdt_base + WDT_SWRST);
+@@ -412,6 +424,8 @@ static int mtk_wdt_probe(struct platform_device *pdev)
+ 		return -ENOMEM;
+ 
+ 	platform_set_drvdata(pdev, mtk_wdt);
++	mtk_wdt->mt6589_restart =
++		of_device_is_compatible(dev->of_node, "mediatek,mt6589-wdt");
+ 
+ 	mtk_wdt->wdt_base = devm_platform_ioremap_resource(pdev, 0);
+ 	if (IS_ERR(mtk_wdt->wdt_base))
+diff --git a/sound/arm/Kconfig b/sound/arm/Kconfig
+index e4d7288d1..d38c690c3 100644
+--- a/sound/arm/Kconfig
++++ b/sound/arm/Kconfig
+@@ -12,6 +12,14 @@ menuconfig SND_ARM
+ 
+ if SND_ARM
+ 
++config SND_MT6589_B8000
++	tristate "Lenovo B8000-H MT6589/MT6320 audio"
++	depends on ARCH_MEDIATEK && GPIOLIB
++	select SND_PCM
++	help
++	  Minimal driver for the MT6589 AFE and MT6320 codec of the Lenovo
++	  YOGA Tablet 10 B8000-H: speaker playback and microphone capture.
++
+ config SND_ARMAACI
+ 	tristate "ARM PrimeCell PL041 AC Link support"
+ 	depends on ARM_AMBA
+diff --git a/sound/arm/Makefile b/sound/arm/Makefile
+index 99325a66c..8e464162a 100644
+--- a/sound/arm/Makefile
++++ b/sound/arm/Makefile
+@@ -3,6 +3,8 @@
+ # Makefile for ALSA
+ #
+ 
++obj-$(CONFIG_SND_MT6589_B8000)	+= mt6589-b8000.o
++
+ obj-$(CONFIG_SND_ARMAACI)	+= snd-aaci.o
+ snd-aaci-y			:= aaci.o
+ 

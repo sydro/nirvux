@@ -1,0 +1,7 @@
+[Plugin]
+Id=b8000-cpu-percent-status-icon
+Name=CPU percentage
+Types=status-icon;
+Comment=CPU usage percentage for the B8000-F top panel.
+Plugin=/usr/lib/phosh/plugins/libphosh-plugin-b8000-cpu-percent-status-icon.so
+Icon=utilities-system-monitor

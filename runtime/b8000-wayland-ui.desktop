@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Disegna
+Comment=App di disegno Rust per B8000-F
+Exec=/usr/local/bin/b8000-wayland-ui
+Icon=applications-graphics
+Terminal=false
+Categories=Graphics;

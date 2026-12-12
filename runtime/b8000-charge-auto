@@ -1,0 +1,87 @@
+#!/bin/sh
+# Lenovo B8000-F BC1.1 charger-source policy for the BQ24196.
+set -u
+charger=/sys/class/power_supply/bq24190-charger
+limit=$charger/input_current_limit
+usb_state=/sys/class/udc/musb-hdrc.7.auto/state
+module=/usr/local/lib/b8000-charge/b8000-bc11-probe.ko
+log=/run/b8000-charge-auto.log
+pc_limit=500000
+wall_limit=1500000
+
+say() {
+	printf '%s uptime=%s\n' "$*" "$(cut -d' ' -f1 /proc/uptime)" >> "$log"
+}
+
+read_sysfs() {
+	cat "$1" 2>/dev/null || echo unavailable
+}
+
+set_limit() {
+	value=$1
+	if printf '%s\n' "$value" > "$limit"; then
+		actual=$(read_sysfs "$limit")
+		say "LIMIT_REQUEST=$value LIMIT_ACTUAL=$actual"
+		[ "$actual" = "$value" ]
+		return $?
+	fi
+	say "LIMIT_WRITE_FAILED=$value"
+	return 1
+}
+
+classify() {
+	# Unknown source stays at the USB host limit.
+	expected=$pc_limit
+	set_limit "$pc_limit" || return 1
+	if ! insmod "$module" detect=1; then
+		say PROBE_FAILED
+		return 1
+	fi
+	result=$(dmesg | grep B8000_BC11_RESULT | tail -1)
+	type=${result#*type=}
+	type=${type%% *}
+	rmmod b8000_bc11_probe || say MODULE_UNLOAD_FAILED
+	say "DETECTED=$type ONLINE=$(read_sysfs "$charger/online") VBUS=$(read_sysfs "$charger/f_vbus_stat") USB_STATE=$(read_sysfs "$usb_state")"
+	if [ "$type" = STANDARD_CHARGER ] &&
+	   [ "$(read_sysfs "$charger/online")" = 1 ] &&
+	   [ "$(read_sysfs "$usb_state")" = 'not attached' ]; then
+		set_limit "$wall_limit" || return 1
+		expected=$wall_limit
+	fi
+	return 0
+}
+
+printf 'START uptime=%s\n' "$(cat /proc/uptime)" > "$log"
+trap 'set_limit "$pc_limit"; say STOP' EXIT
+was_online=0
+last_usb_state=unknown
+expected=$pc_limit
+while :; do
+	online=$(read_sysfs "$charger/online")
+	state=$(read_sysfs "$usb_state")
+	if [ "$online" != 1 ]; then
+		if [ "$was_online" = 1 ]; then
+			set_limit "$pc_limit"
+			say DISCONNECTED
+		fi
+		was_online=0
+		last_usb_state=unknown
+		expected=$pc_limit
+	elif [ "$was_online" != 1 ] || [ "$state" != "$last_usb_state" ]; then
+		# A short delay lets VBUS and the USB gadget settle after insertion.
+		set_limit "$pc_limit"
+		sleep 2
+		if [ "$(read_sysfs "$charger/online")" = 1 ]; then
+			classify || say CLASSIFICATION_FAILED
+			was_online=1
+			last_usb_state=$(read_sysfs "$usb_state")
+		else
+			was_online=0
+			last_usb_state=unknown
+		fi
+	elif [ "$(read_sysfs "$limit")" != "$expected" ]; then
+		# The BQ24196 may reset its input limit after a supply event.
+		set_limit "$expected" || say LIMIT_RESTORE_FAILED
+	fi
+	sleep 1
+done

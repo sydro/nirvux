@@ -1,0 +1,16 @@
+#!/bin/sh
+# elogind calls /sbin/poweroff or /sbin/reboot from Phosh's own power menu.
+# This image has a shell PID 1, so use the tested direct BusyBox syscalls.
+set -u
+
+action=${0##*/}
+case "$action" in
+	poweroff|reboot) ;;
+	*) echo "Unsupported power action: $action" >&2; exit 2 ;;
+esac
+
+printf '%s\n' "$action" >/run/b8000-shutdown-requested
+sync
+/bin/busybox "$action" -f
+rm -f /run/b8000-shutdown-requested
+exit 1

@@ -1,0 +1,9 @@
+/build/
+/inputs/
+/.git/
+**
+!Dockerfile.build
+!Dockerfile.ui
+!config/
+!config/apk-keys/
+!config/apk-keys/*.rsa.pub

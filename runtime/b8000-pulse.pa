@@ -1,0 +1,5 @@
+# MT6589 AFE: the generic ALSA card probe does not create Phosh devices.
+load-module module-alsa-sink device=hw:0,0 sink_name=b8000_speaker
+load-module module-alsa-source device=hw:0,0 source_name=b8000_microphone
+set-default-sink b8000_speaker
+set-default-source b8000_microphone

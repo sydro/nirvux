@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/* RAM-only charger probe. The included F safety DTS disables all storage. */
+
+#include "mt6589-lenovo-b8000-f-safe.dts"
+
+/ {
+	model = "Lenovo YOGA Tablet 10 B8000-F (RAM charger probe)";
+};
+
+/* BQ24196 is the only device needed for this first I2C6 check. */
+&i2c6 {
+	status = "okay";
+	charger@6b {
+		omit-battery-class;
+	};
+};

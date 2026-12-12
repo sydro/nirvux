@@ -1,0 +1,7 @@
+[Plugin]
+Id=b8000-ram-percent-status-icon
+Name=RAM percentage
+Types=status-icon;
+Comment=RAM usage percentage for the B8000-F top panel.
+Plugin=/usr/lib/phosh/plugins/libphosh-plugin-b8000-ram-percent-status-icon.so
+Icon=utilities-system-monitor

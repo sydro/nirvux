@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/* RAM-first eMMC root candidate with charger and BQ27541 fuel gauge. */
+
+#include "mt6589-lenovo-b8000-f-emmc-battery.dts"
+
+/ {
+	model = "Lenovo YOGA Tablet 10 B8000-F (eMMC BQ27541 gauge probe)";
+};
+
+/* The physical controller is 11011000.i2c. Linux adapter numbers may vary. */
+&i2c4 {
+	status = "okay";
+};
+
+&bq27541 {
+	status = "okay";
+};

@@ -1,0 +1,18 @@
+#!/bin/sh
+# Follow Phosh's automatic blank signal and turn off the physical backlight.
+set -eu
+
+gdbus monitor --session --dest org.gnome.ScreenSaver \
+    --object-path /org/gnome/ScreenSaver |
+while IFS= read -r line; do
+    case "$line" in
+        *'org.gnome.ScreenSaver.ActiveChanged (true,'*)
+            /usr/local/sbin/b8000-display-control blank-backlight
+            echo AUTO_SCREEN_BLANK
+            ;;
+        *'org.gnome.ScreenSaver.ActiveChanged (false,'*)
+            /usr/local/sbin/b8000-display-control wake-backlight
+            echo SCREEN_UNBLANK
+            ;;
+    esac
+done

@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/* RAM-only eMMC identification probe for this B8000-F. No root filesystem. */
+
+#include "mt6589-lenovo-b8000-f-display-probe.dts"
+
+/ {
+	model = "Lenovo YOGA Tablet 10 B8000-F (RAM eMMC probe)";
+};
+
+&mmc0 {
+	/* Start with identification speed; no HS200 or DDR switching. */
+	/delete-property/ cap-mmc-highspeed;
+	/delete-property/ mmc-hs200-1_8v;
+	/delete-property/ mmc-ddr-1_8v;
+	status = "okay";
+	max-frequency = <400000>;
+	/* The inherited B8000-F partition offsets differ from this tablet. */
+	/delete-node/ card@0;
+};

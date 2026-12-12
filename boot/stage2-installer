@@ -1,0 +1,12 @@
+#!/bin/sh
+# Minimal Alpine userspace running from RAM. Writes only when installer is invoked.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
+echo 'NIRVUX_INSTALLER_RAM_READY' > /dev/tty0
+/bin/busybox nc -lk -s 169.254.1.1 -p 19792 -e /bin/sh &
+while :; do
+    if [ -c /dev/ttyGS0 ]; then
+        /bin/busybox stty -F /dev/ttyGS0 raw -echo 2>/dev/null || true
+        /bin/busybox cat /dev/ttyGS0 | /bin/sh >/dev/ttyGS0 2>&1
+    fi
+    sleep 1
+done

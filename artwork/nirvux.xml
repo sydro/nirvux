@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wallpapers>
+  <wallpaper deleted="false">
+    <name>Nirvux — Lotus</name>
+    <filename>/usr/share/backgrounds/nirvux/wallpaper1.png</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Nirvux — Sunset</name>
+    <filename>/usr/share/backgrounds/nirvux/wallpaper2.png</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+  </wallpaper>
+</wallpapers>

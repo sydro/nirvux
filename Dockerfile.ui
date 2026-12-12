@@ -1,0 +1,10 @@
+FROM nirvux-builder:alpine-3.24
+COPY *.rsa.pub /etc/apk/keys/
+RUN apk add --no-cache cargo rust pkgconf && \
+    mkdir -p /sysroot/etc/apk/keys && \
+    cp /etc/apk/keys/*.rsa.pub /sysroot/etc/apk/keys/ && \
+    cp /etc/apk/repositories /sysroot/etc/apk/repositories && \
+    apk --arch armv7 --root /sysroot --initdb --no-scripts add --no-cache \
+        musl-dev gcc wayland-dev glib-dev gtk+3.0-dev && \
+    apk --arch armv7 fetch -o /tmp rust && \
+    tar -xzf /tmp/rust-*.apk -C / usr/lib/rustlib/armv7-alpine-linux-musleabihf

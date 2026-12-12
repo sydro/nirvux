@@ -1,0 +1,17 @@
+#!/bin/sh
+# Convert this tablet's persistent MT6320 RTC reading to UTC system time.
+set -eu
+
+offset_file=/etc/b8000-rtc-offset-seconds
+rtc_file=/sys/class/rtc/rtc0/since_epoch
+[ -r "$offset_file" ] && [ -r "$rtc_file" ] || exit 1
+read -r offset < "$offset_file"
+read -r rtc_epoch < "$rtc_file"
+case "$offset:$rtc_epoch" in
+	*[!0-9:]*|:*|*:) exit 1 ;;
+esac
+utc_epoch=$((rtc_epoch - offset))
+# Reject an uninitialized or wildly changed hardware clock.
+[ "$utc_epoch" -ge 1700000000 ] && [ "$utc_epoch" -le 2200000000 ] || exit 1
+date -u -s "@$utc_epoch" >/dev/null
+echo "B8000_RTC_RESTORED utc_epoch=$utc_epoch"

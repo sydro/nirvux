@@ -1,0 +1,82 @@
+#!/bin/sh
+# MT6628 Bluetooth on the shared UART3 WMT/STP transport.
+set -eu
+
+MODULES=/usr/local/lib/b8000-modules
+KERNEL=7.1.0-b8000h29-gdf53029131d4-dirty
+BOOT_OFF_MARKER=/run/b8000-bluetooth-boot-off-applied
+
+loaded() {
+	grep -q "^$1 " /proc/modules
+}
+
+load() {
+	if ! loaded "$1"; then insmod "$MODULES/$1.ko"; fi
+}
+
+start() {
+	[ "$(uname -r)" = "$KERNEL" ] || {
+		echo "Unexpected kernel: $(uname -r)" >&2
+		exit 1
+	}
+	load wmt
+	load rfkill
+	load ecc
+	load kpp
+	load ecdh_generic
+	load libaes
+	load bluetooth
+	load bt_mt6628
+	if ! pidof bluetoothd >/dev/null 2>&1; then
+		i=0
+		while [ ! -S /run/dbus/system_bus_socket ]; do
+			[ "$i" -lt 45 ] || { echo 'system D-Bus did not start' >&2; exit 1; }
+			sleep 1
+			i=$((i + 1))
+		done
+		/usr/lib/bluetooth/bluetoothd -n </dev/null >/run/b8000-bluetoothd.log 2>&1 &
+		sleep 1
+		pidof bluetoothd >/dev/null 2>&1 || {
+			cat /run/b8000-bluetoothd.log >&2
+			exit 1
+		}
+	fi
+	i=0
+	while [ ! -e /sys/class/bluetooth/hci0 ]; do
+		[ "$i" -lt 10 ] || { echo 'hci0 did not appear' >&2; exit 1; }
+		sleep 1
+		i=$((i + 1))
+	done
+	# BlueZ can restore its previous Powered state. Start each boot with the
+	# radio off, then leave later manual changes alone (including after resume).
+	if [ ! -e "$BOOT_OFF_MARKER" ]; then
+		i=0
+		while ! busctl --system get-property org.bluez /org/bluez/hci0 \
+			org.bluez.Adapter1 Powered >/dev/null 2>&1; do
+			[ "$i" -lt 10 ] || { echo 'BlueZ adapter did not appear' >&2; exit 1; }
+			sleep 1
+			i=$((i + 1))
+		done
+		bluetoothctl power off >/run/b8000-bluetooth-boot-off.log 2>&1
+		i=0
+		while [ "$(busctl --system get-property org.bluez /org/bluez/hci0 \
+			org.bluez.Adapter1 Powered)" != 'b false' ]; do
+			[ "$i" -lt 5 ] || { echo 'Bluetooth did not power off' >&2; exit 1; }
+			sleep 1
+			i=$((i + 1))
+		done
+		: > "$BOOT_OFF_MARKER"
+	fi
+	echo 'B8000_BLUETOOTH_READY hci0'
+}
+
+stop() {
+	if loaded bt_mt6628; then rmmod bt_mt6628; fi
+}
+
+case "${1:-}" in
+	start) start ;;
+	stop) stop ;;
+	status) bluetoothctl show ;;
+	*) echo 'Usage: b8000-bluetooth {start|stop|status}' >&2; exit 2 ;;
+esac

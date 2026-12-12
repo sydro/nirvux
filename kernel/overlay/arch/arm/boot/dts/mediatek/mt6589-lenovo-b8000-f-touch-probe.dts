@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/* B8000-F RAM touch probe: only I2C0 is added to the validated Wi-Fi DTS. */
+
+#include "mt6589-lenovo-b8000-f-wifi-probe.dts"
+
+/ {
+	model = "Lenovo YOGA Tablet 10 B8000-F (RAM touch probe)";
+};
+
+/* The B8000-H S7300 port uses VGP5 at 2.8 V; the F also selects S7300. */
+&mt6320_ldo_vgp5 {
+	regulator-min-microvolt = <2800000>;
+	regulator-max-microvolt = <2800000>;
+};
+
+&mt6320_ldo_vgp4 {
+	regulator-always-on;
+};
+
+&i2c0 {
+	status = "okay";
+	touchscreen@38 {
+		vdd-supply = <&mt6320_ldo_vgp5>;
+	};
+};

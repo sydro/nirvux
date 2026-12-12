@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/* B8000-F SD root profile: slow clock after a data error at 4 MHz. */
+
+#include "mt6589-lenovo-b8000-f-sd-probe.dts"
+
+/ {
+	model = "Lenovo YOGA Tablet 10 B8000-F (RAM microSD root 1 MHz)";
+};
+
+&mmc1 {
+	max-frequency = <1000000>;
+};

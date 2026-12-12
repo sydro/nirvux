@@ -1,0 +1,8 @@
+#!/bin/sh
+# Load the B8000 hide button only in Squeekboard.
+if [ -n "${GTK_MODULES-}" ]; then
+    export GTK_MODULES="$GTK_MODULES:/usr/local/lib/b8000-squeekboard-hide.so"
+else
+    export GTK_MODULES=/usr/local/lib/b8000-squeekboard-hide.so
+fi
+exec /usr/bin/squeekboard "$@"

@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/* Experimental MT6628 probe for B8000-F. Boot only after offline checks. */
+
+#include <dt-bindings/gpio/gpio.h>
+#include "mt6589-lenovo-b8000-f-safe.dts"
+
+/ {
+	model = "Lenovo YOGA Tablet 10 B8000-F (RAM Wi-Fi probe)";
+
+	mt6628_sdio_vmmc: regulator-mt6628-sdio {
+		compatible = "regulator-fixed";
+		regulator-name = "mt6628-sdio";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+	};
+};
+
+/* Pins and WMT timing match the B8000-H port; F wiring needs live validation. */
+&pio {
+	mt6628_msdc3_pins: mt6628-msdc3-pins {
+		pins-cmd-dat {
+			pinmux = <MT6589_GPIO226__FUNC_MSDC3_DAT2>,
+				 <MT6589_GPIO227__FUNC_MSDC3_DAT3>,
+				 <MT6589_GPIO228__FUNC_MSDC3_CMD>,
+				 <MT6589_GPIO230__FUNC_MSDC3_DAT1>,
+				 <MT6589_GPIO231__FUNC_MSDC3_DAT0>;
+			input-enable;
+			bias-pull-up = <MTK_PUPD_SET_R1R0_10>;
+		};
+
+		pins-clk {
+			pinmux = <MT6589_GPIO229__FUNC_MSDC3_CLK>;
+			bias-pull-down = <MTK_PUPD_SET_R1R0_10>;
+		};
+	};
+
+	mt6628_uart3_pins: mt6628-uart3-pins {
+		pins-rx {
+			pinmux = <MT6589_GPIO219__FUNC_URXD3>;
+			input-enable;
+			bias-pull-up;
+		};
+
+		pins-tx {
+			pinmux = <MT6589_GPIO220__FUNC_UTXD3>;
+		};
+	};
+};
+
+/* Vendor UART3 maps to upstream uart2 at 0x11008000. */
+&uart2 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&mt6628_uart3_pins>;
+
+	mt6628 {
+		compatible = "mediatek,mt6628-wmt";
+		pmu-en-gpios = <&pio 14 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&pio 225 GPIO_ACTIVE_HIGH>;
+		/* BGF EINT deliberately omitted: the H port found a modem pin conflict. */
+		mediatek,mmc-host = <&mmc3>;
+		mediatek,operational-speed = <2000000>;
+		mediatek,rtc-stable-ms = <100>;
+		mediatek,off-stable-ms = <10>;
+		mediatek,reset-stable-ms = <30>;
+		mediatek,on-stable-ms = <100>;
+	};
+};
+
+/* Only the MT6628 SDIO host is enabled; eMMC and microSD stay disabled. */
+&mmc3 {
+	status = "okay";
+	/delete-property/ vqmmc-supply;
+	/delete-property/ sd-uhs-sdr104;
+	/delete-property/ sd-uhs-sdr50;
+	/delete-property/ sd-uhs-ddr50;
+	/delete-property/ mmc-pwrseq;
+	vmmc-supply = <&mt6628_sdio_vmmc>;
+	pinctrl-names = "default", "state_uhs";
+	pinctrl-0 = <&mt6628_msdc3_pins>;
+	pinctrl-1 = <&mt6628_msdc3_pins>;
+	max-frequency = <25000000>;
+	keep-power-in-suspend;
+};

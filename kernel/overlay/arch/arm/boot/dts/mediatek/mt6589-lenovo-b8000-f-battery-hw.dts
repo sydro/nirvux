@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/* RAM-only charger and read-only I2C4 gauge probe. No storage controllers. */
+
+#include "mt6589-lenovo-b8000-f-battery-wake.dts"
+
+/ {
+	model = "Lenovo YOGA Tablet 10 B8000-F (RAM battery hardware probe)";
+};
+
+&i2c4 {
+	status = "okay";
+};
+
+/* Probe 0x55 from userspace without binding a fuel-gauge driver. */
+&bq27541 {
+	status = "disabled";
+};

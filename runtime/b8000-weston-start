@@ -1,0 +1,35 @@
+#!/bin/sh
+# Start the tested software-rendered Wayland desktop on the B8000-F.
+# Called by stage2-init; logs and sockets stay in volatile /run.
+set -eu
+
+[ -c /dev/dri/card0 ]
+[ -c /dev/input/event2 ]
+mkdir -p /run/udev /run/user/0 /run/weston-home /run/weston-cache
+chmod 700 /run/user/0 /run/weston-home /run/weston-cache
+
+if [ ! -S /run/udev/control ]; then
+	/sbin/udevd --daemon
+fi
+/bin/udevadm trigger --action=add --subsystem-match=drm
+/bin/udevadm trigger --action=add --subsystem-match=input
+/bin/udevadm settle --timeout=15
+
+if [ ! -S /run/seatd.sock ]; then
+	/usr/bin/seatd -g video > /run/b8000-seatd.log 2>&1 &
+fi
+n=0
+while [ ! -S /run/seatd.sock ]; do
+	[ "$n" -lt 10 ] || exit 1
+	sleep 1
+	n=$((n + 1))
+done
+
+export XDG_RUNTIME_DIR=/run/user/0
+export XDG_CACHE_HOME=/run/weston-cache
+export XDG_SESSION_TYPE=wayland
+export LIBSEAT_BACKEND=seatd
+export HOME=/run/weston-home
+exec /usr/bin/weston --backend=drm --renderer=pixman --shell=desktop \
+	--socket=wayland-0 --idle-time=0 --config=/etc/weston.ini \
+	--log=/run/b8000-weston.log

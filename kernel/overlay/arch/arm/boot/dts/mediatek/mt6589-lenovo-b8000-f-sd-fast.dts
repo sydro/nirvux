@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/* B8000-F RAM SD profile with a cautious clock above the 400 kHz probe. */
+
+#include "mt6589-lenovo-b8000-f-sd-probe.dts"
+
+/ {
+	model = "Lenovo YOGA Tablet 10 B8000-F (RAM microSD 4 MHz)";
+};
+
+&mmc1 {
+	/* Standard-speed SD only; UHS and high-speed modes remain disabled. */
+	max-frequency = <4000000>;
+};

@@ -1,0 +1,7 @@
+/build/
+/inputs/
+/config/device.env
+*.log
+*.pyc
+__pycache__/
+.DS_Store

@@ -1,0 +1,87 @@
+# Avvio in RAM e installazione
+
+Questa guida prepara l'installazione; la procedura generata da questo
+repository non è ancora stata provata end-to-end su un tablet pulito.
+Controllare sempre gli output prima dei passaggi con `--execute`.
+
+## 1. Avvio temporaneo
+
+Collegare il B8000-F al PC. Se Android è avviato e ADB è autorizzato:
+
+```sh
+python3 scripts/boot-ram.py --adb-reboot
+```
+
+Se il tablet è spento, avviare il listener con `python3 scripts/boot-ram.py`
+e poi collegarlo o riavviarlo. `da-boot` carica kernel e initramfs **solo in
+RAM**. Preloader e LK in `inputs/` devono corrispondere al tablet. Il log è
+`build/boot-ram.log`, ignorato da Git.
+
+Il tablet espone USB ECM con indirizzo `169.254.1.1`. Sul PC impostare
+`169.254.1.2/16` sull'interfaccia ECM corretta, identificata con `ip link`:
+
+```sh
+sudo ip addr add 169.254.1.2/16 dev NOME_INTERFACCIA_ECM
+python3 scripts/send-installer-rootfs.py
+```
+
+Il secondo comando trasferisce l'installer Alpine (circa 4 MiB), ne fa
+controllare l'hash al tablet e richiede il passaggio alla shell in RAM.
+La porta di comando è `169.254.1.1:19792`.
+
+## 2. Installazione della root su eMMC
+
+La partizione `USRDATA` p20 viene **formattata**: i dati che conteneva
+vengono cancellati. La partizione BOOTIMG p10 è trattata nel passo 4.
+
+```sh
+python3 scripts/install-emmc.py
+python3 scripts/install-emmc.py --execute
+```
+
+Il primo comando controlla CID, capacità, partizioni e ambiente RAM. Il
+secondo sblocca solo p20, crea ext4, trasferisce la rootfs verificata con
+SHA-256, la estrae e controlla ext4. L'archivio passa direttamente via USB
+e viene conservato temporaneamente su p20; la rootfs grafica non occupa la
+RAM del tablet. Il completamento è `NIRVUX_EMMC_ROOT_INSTALLED`.
+
+## 3. Prova del sistema completo senza flash di BOOTIMG
+
+Riavviare il tablet nel preloader e caricare l'immagine eMMC **in RAM**:
+
+```sh
+python3 scripts/boot-ram.py --emmc-root
+```
+
+Il kernel e la initramfs restano temporanei; la root è la p20 appena
+installata. Verificare che Phosh, schermo, touch, gauge, Wi-Fi e Bluetooth
+funzionino e che p20 sia montata `rw,noatime`. Questo passaggio non scrive p10.
+
+## 4. BOOTIMG persistente
+
+MTKClient usa il DA scelto durante l'acquisizione degli input. Se il venv non
+è già presente, prepararlo con:
+
+```sh
+sh scripts/setup-device-reader.sh
+python3 scripts/flash-boot.py check
+```
+
+La procedura è in tre sessioni preloader, con riconnessione del tablet
+quando MTKClient termina una sessione:
+
+```sh
+python3 scripts/flash-boot.py read-current
+python3 scripts/flash-boot.py write --execute
+python3 scripts/flash-boot.py verify
+```
+
+`read-current` salva una lettura locale di p10 sotto `build/flash/`, ignorata
+da Git; la scrittura è ammessa solo se immagine, hash e CID corrispondono
+alla lettura. `verify` rilegge l'intera partizione e confronta l'hash con il
+candidato. Lo script scrive **solo** `bootimg`, non RECOVERY o altre
+partizioni. Dopo la verifica, riavviare normalmente e controllare Phosh e
+il log di avvio.
+
+Se l'avvio fallisce, conservare `build/flash/preflash-bootimg.img` sul PC:
+è una copia privata da usare per il ripristino, mai un file da pubblicare.

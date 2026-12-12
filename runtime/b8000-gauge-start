@@ -1,0 +1,48 @@
+#!/bin/sh
+# Use only the BQ27541's measured state of charge.
+set -u
+
+module_dir=/usr/local/lib/b8000-battery
+gauge=/sys/class/power_supply/bq27541-0
+fake=/sys/bus/platform/drivers/b8k-battery
+
+log() { echo "B8000_GAUGE: $*"; }
+
+if [ -e "$fake/b8k-battery" ]; then
+	echo b8k-battery > "$fake/unbind" || exit 1
+	log 'voltage estimator unbound'
+fi
+
+if [ ! -d "$gauge" ]; then
+	if [ -f "$module_dir/bq27xxx_battery.ko" ] &&
+	   ! grep -q '^bq27xxx_battery ' /proc/modules; then
+		insmod "$module_dir/bq27xxx_battery.ko" || log 'core module failed'
+	fi
+	if [ -f "$module_dir/bq27xxx_battery_i2c.ko" ] &&
+	   ! grep -q '^bq27xxx_battery_i2c ' /proc/modules; then
+		insmod "$module_dir/bq27xxx_battery_i2c.ko" || log 'I2C module failed'
+	fi
+fi
+
+attempt=0
+while [ "$attempt" -lt 10 ]; do
+	if [ -r "$gauge/capacity" ] && [ -r "$gauge/voltage_now" ]; then
+		capacity=$(cat "$gauge/capacity" 2>/dev/null) || capacity=
+		voltage=$(cat "$gauge/voltage_now" 2>/dev/null) || voltage=
+		case "$capacity:$voltage" in
+			*[!0-9:]*|:*|*:) ;;
+			*)
+				if [ "$capacity" -ge 0 ] && [ "$capacity" -le 100 ] &&
+				   [ "$voltage" -ge 2500000 ] && [ "$voltage" -le 4500000 ]; then
+					log "ready capacity=$capacity voltage_uv=$voltage"
+					exit 0
+				fi
+				;;
+		esac
+	fi
+	attempt=$((attempt + 1))
+	sleep 1
+done
+
+log 'ERROR: BQ27541 unavailable; battery percentage unavailable'
+exit 1

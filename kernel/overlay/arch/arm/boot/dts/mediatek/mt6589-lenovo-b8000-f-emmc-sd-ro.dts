@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/* RAM-only Alpine root on SD with internal eMMC visible but kept read-only. */
+
+#include "mt6589-lenovo-b8000-f-sd-root.dts"
+
+/ {
+	model = "Lenovo YOGA Tablet 10 B8000-F (RAM SD root and eMMC read-only)";
+};
+
+&mmc0 {
+	/delete-property/ cap-mmc-highspeed;
+	/delete-property/ mmc-hs200-1_8v;
+	/delete-property/ mmc-ddr-1_8v;
+	status = "okay";
+	max-frequency = <25000000>;
+};

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=B8000 keyboard touch monitor
+Exec=/usr/bin/python3 -u /usr/local/sbin/b8000-osk-touch-monitor.py
+TryExec=/usr/bin/python3
+Terminal=false
+NoDisplay=true

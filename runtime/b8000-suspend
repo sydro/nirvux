@@ -1,0 +1,45 @@
+#!/bin/sh
+# One s2idle cycle. MT6628 must leave the SDIO bus before suspend.
+set -eu
+
+echo 'SUSPEND_PREPARE' >&2
+nm_active=0
+if command -v nmcli >/dev/null 2>&1 && pidof NetworkManager >/dev/null 2>&1; then
+	nm_active=1
+	nmcli -w 10 radio wifi off
+	echo 'NETWORKMANAGER_WIFI_PAUSED' >&2
+else
+	wpa_cli -i wlan0 terminate >/dev/null 2>&1 || true
+	rm -f /run/b8000-wpa.pid
+fi
+sleep 1
+ip addr flush dev wlan0 2>/dev/null || true
+ip link set wlan0 down 2>/dev/null || true
+if [ -x /usr/local/sbin/b8000-bluetooth ]; then
+	/usr/local/sbin/b8000-bluetooth stop
+fi
+if grep -q '^wlan_mt6628 ' /proc/modules; then rmmod wlan_mt6628; fi
+if grep -q '^wmt ' /proc/modules; then rmmod wmt; fi
+echo 'WIFI_MODULES_UNLOADED' >&2
+sync
+echo freeze > /sys/power/state
+echo 'SUSPEND_RESUMED' >&2
+if [ -x /usr/local/sbin/b8000-usb-recover ]; then
+	/usr/local/sbin/b8000-usb-recover >/run/b8000-usb-recover.log 2>&1 ||
+		echo 'USB_REBIND_FAILED' >&2
+fi
+if [ "$nm_active" -eq 1 ]; then
+	/usr/local/sbin/b8000-wifi start
+	nmcli -w 10 radio wifi on
+	echo 'NETWORKMANAGER_WIFI_RESUMED' >&2
+elif [ -f /run/b8000-wifi.conf ]; then
+	/usr/local/sbin/b8000-wifi connect
+	echo 'WIFI_RECONNECTED' >&2
+else
+	/usr/local/sbin/b8000-wifi start
+	echo 'WIFI_READY_NO_CONFIG' >&2
+fi
+date +%s > /run/b8000-last-resume
+if [ -x /usr/local/sbin/b8000-display-control ]; then
+	/usr/local/sbin/b8000-display-control wake || true
+fi

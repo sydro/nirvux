@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/* RAM-only eMMC read probe at legacy 25 MHz. Writes remain blocked by init. */
+
+#include "mt6589-lenovo-b8000-f-emmc-map-probe.dts"
+
+/ {
+	model = "Lenovo YOGA Tablet 10 B8000-F (RAM eMMC 25 MHz read probe)";
+};
+
+&mmc0 {
+	max-frequency = <25000000>;
+};

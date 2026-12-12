@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/* RAM test candidate: boot Alpine from p20 with the complete eMMC locked RO. */
+
+#include "mt6589-lenovo-b8000-f-emmc-fast-probe.dts"
+
+/ {
+	model = "Lenovo YOGA Tablet 10 B8000-F (RAM eMMC Alpine root read-only)";
+};

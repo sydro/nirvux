@@ -1,0 +1,49 @@
+#!/bin/sh
+# This session runs inside dbus-run-session; the launcher sets its home.
+set -eu
+
+# No PIN exists on this image. Let Settings control the idle blank timer.
+gsettings set sm.puri.phosh.lockscreen require-unlock false
+gsettings set org.gnome.desktop.screensaver lock-enabled false
+gsettings set org.gnome.settings-daemon.plugins.power power-button-action nothing
+gsettings set org.gnome.desktop.interface show-battery-percentage true
+if [ "$(gsettings get mobi.phosh.shell.plugins status-icons)" = '@as []' ]; then
+    gsettings set mobi.phosh.shell.plugins status-icons \
+        "['b8000-cpu-percent-status-icon', 'b8000-ram-percent-status-icon']"
+fi
+
+# The power key is handled by b8000-powerd. Phosh owns screen blanking;
+# this monitor switches the real backlight with Phosh's screen-saver state.
+printf '%s\n' "$DBUS_SESSION_BUS_ADDRESS" > /run/b8000-session-bus
+chmod 600 /run/b8000-session-bus
+/usr/local/sbin/b8000-display-monitor >/run/b8000-display-monitor.log 2>&1 &
+
+# Settings and Wayland apps need a PulseAudio server. The B8000 ALSA card
+# is exposed by /etc/pulse/default.pa.d/b8000.pa instead of udev profiles.
+if ! /usr/bin/pulseaudio --check >/dev/null 2>&1; then
+    /usr/bin/pulseaudio --daemonize=yes --exit-idle-time=-1 \
+        --log-target=file:/run/b8000-pulseaudio.log ||
+        echo B8000_PULSE_START_FAILED >&2
+fi
+
+# Phosh can still start on its lock screen despite those settings. Clear the
+# initial screen once the shell publishes its D-Bus API.
+(
+    attempt=0
+    while [ "$attempt" -lt 60 ]; do
+        if gdbus call --session --dest org.gnome.ScreenSaver \
+            --object-path /org/gnome/ScreenSaver \
+            --method org.gnome.ScreenSaver.GetActive >/dev/null 2>&1; then
+            gdbus call --session --dest org.gnome.ScreenSaver \
+                --object-path /org/gnome/ScreenSaver \
+                --method org.gnome.ScreenSaver.SetActive false >/dev/null 2>&1 || true
+            break
+        fi
+        attempt=$((attempt + 1))
+        sleep 1
+    done
+) &
+
+# Phoc uses Pixman on this tablet; skip GNOME's separate GPU probe.
+export PHOSH_SESSION_BIN='gnome-session --disable-acceleration-check'
+exec /usr/bin/phosh-session

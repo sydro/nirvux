@@ -1,0 +1,98 @@
+#!/bin/sh
+# Start one Phosh session directly on the B8000-F DRM seat.
+set -eu
+
+fail() {
+	echo "PHOSH_DIRECT_FAIL: $*" >&2
+	exit 1
+}
+
+[ -c /dev/dri/card0 ] || fail 'DRM card missing'
+[ -c /dev/input/event2 ] || fail 'touch input missing'
+[ -x /usr/bin/phosh-session ] || fail 'Phosh missing'
+[ -x /usr/local/sbin/b8000-phosh-session ] || fail 'Phosh session missing'
+[ -f /usr/share/glib-2.0/schemas/gschemas.compiled ] || fail 'GSettings schemas missing'
+[ -f /etc/machine-id ] || fail 'D-Bus machine ID missing'
+
+mkdir -p /run/udev /run/user/0 /run/phosh-cache /var/lib/b8000-phosh/.config || fail 'session directories'
+chmod 700 /run/user/0 /run/phosh-cache /var/lib/b8000-phosh /var/lib/b8000-phosh/.config || fail 'session permissions'
+
+if [ ! -S /run/udev/control ]; then
+	/sbin/udevd --daemon || fail 'udevd start'
+fi
+/bin/udevadm trigger --action=add --subsystem-match=drm || fail 'DRM trigger'
+/bin/udevadm trigger --action=add --subsystem-match=input || fail 'input trigger'
+/bin/udevadm settle --timeout=15 || fail 'udev settle'
+
+if [ ! -S /run/seatd.sock ]; then
+	/usr/bin/seatd -g video > /run/b8000-seatd.log 2>&1 &
+fi
+i=0
+while [ ! -S /run/seatd.sock ]; do
+	[ "$i" -lt 10 ] || fail 'seatd socket timeout'
+	sleep 1
+	i=$((i + 1))
+done
+
+mkdir -p /dev/shm || fail 'shared memory directory'
+if ! grep -q ' /dev/shm ' /proc/mounts; then
+	mount -t tmpfs -o size=16m,mode=1777 tmpfs /dev/shm || fail 'shared memory mount'
+fi
+if [ ! -f /usr/share/mime/mime.cache ]; then
+	mkdir -p /run/b8000-mime-db || fail 'MIME cache directory'
+	cp -a /usr/share/mime/. /run/b8000-mime-db/ || fail 'MIME copy'
+	update-mime-database /run/b8000-mime-db || fail 'MIME database'
+	mount --bind /run/b8000-mime-db /usr/share/mime || fail 'MIME bind mount'
+fi
+[ -f /usr/share/mime/mime.cache ] || fail 'MIME cache missing'
+
+# GTK3 needs the module cache to select its Wayland input method. Without it,
+# Phosh search entries have focus but never request Squeekboard.
+gtk_im_cache=/usr/lib/gtk-3.0/3.0.0/immodules.cache
+if [ ! -s "$gtk_im_cache" ]; then
+	/usr/bin/gtk-query-immodules-3.0 > /run/b8000-gtk3-immodules.cache ||
+		fail 'GTK3 input method cache generation'
+	install -m 644 /run/b8000-gtk3-immodules.cache "$gtk_im_cache" ||
+		fail 'GTK3 input method cache installation'
+fi
+
+if [ "$(stat -c %G /usr/libexec/dbus-daemon-launch-helper)" != messagebus ]; then
+	cp /usr/libexec/dbus-daemon-launch-helper /run/b8000-dbus-launch-helper || fail 'D-Bus helper copy'
+	chown root:messagebus /run/b8000-dbus-launch-helper || fail 'D-Bus helper group'
+	chmod 4750 /run/b8000-dbus-launch-helper || fail 'D-Bus helper mode'
+	mount --bind /run/b8000-dbus-launch-helper /usr/libexec/dbus-daemon-launch-helper || fail 'D-Bus helper bind'
+fi
+[ "$(stat -c %G /usr/libexec/dbus-daemon-launch-helper)" = messagebus ] || fail 'D-Bus helper permissions'
+
+mkdir -p /run/dbus || fail 'D-Bus runtime directory'
+if [ ! -S /run/dbus/system_bus_socket ]; then
+	/usr/bin/dbus-daemon --system --fork --nopidfile || fail 'system D-Bus start'
+fi
+[ -S /run/dbus/system_bus_socket ] || fail 'system D-Bus socket missing'
+
+# Phosh Settings uses NetworkManager on the system bus for Wi-Fi setup.
+if [ -x /usr/sbin/NetworkManager ] && ! pidof NetworkManager >/dev/null 2>&1; then
+	/usr/sbin/NetworkManager --no-daemon </dev/null >/run/b8000-networkmanager.log 2>&1 &
+fi
+
+export XDG_RUNTIME_DIR=/run/user/0
+export XDG_CACHE_HOME=/run/phosh-cache
+export XDG_CONFIG_HOME=/var/lib/b8000-phosh/.config
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=Phosh:GNOME
+export LIBSEAT_BACKEND=seatd
+export WLR_RENDERER=pixman
+export WLR_BACKENDS=drm,libinput
+export GSK_RENDERER=cairo
+export HOME=/var/lib/b8000-phosh
+
+echo PHOSH_DIRECT_START
+set +e
+/usr/bin/python3 /usr/local/sbin/b8000-elogind-session.py \
+	/usr/bin/dbus-run-session -- /usr/local/sbin/b8000-phosh-session \
+	> /run/b8000-phosh-session.log 2>&1
+status=$?
+set -e
+echo "PHOSH_EXIT=$status" > /run/b8000-phosh-exit
+echo "PHOSH_DIRECT_EXIT: session status $status" >&2
+exit "$status"

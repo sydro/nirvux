@@ -1,0 +1,154 @@
+#!/bin/busybox sh
+
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+/bin/busybox mkdir -p /bin /sbin /usr/bin /usr/sbin
+/bin/busybox --install -s
+mkdir -p /dev /proc /sys /sys/kernel/config /sys/fs/pstore
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t configfs configfs /sys/kernel/config
+mount -t pstore pstore /sys/fs/pstore 2>/dev/null || true
+
+echo "B8000-F RAM eMMC root loader: internal root read-write" >/dev/kmsg
+echo "B8000-F Alpine eMMC root loader (RW)" >/dev/tty0 2>/dev/null || true
+echo "Kernel: $(uname -r)" >/dev/tty0 2>/dev/null || true
+
+screen() { echo "$*" >/dev/tty0 2>/dev/null || true; }
+fail() {
+	screen "ALPINE_STAGE1_FAIL: $*"
+	echo "ALPINE_STAGE1_FAIL: $*" >/dev/kmsg
+	echo "failed: $*" > /alpine-stage
+	if [ -c /dev/ttyGS0 ]; then
+		/bin/busybox stty -F /dev/ttyGS0 raw -echo 2>/dev/null || true
+		(/bin/busybox cat /dev/ttyGS0 | /bin/busybox sh >/dev/ttyGS0 2>&1) &
+	fi
+	while :; do sleep 10; done
+}
+usb_state() {
+	for ROLE in /sys/class/usb_role/*/role; do
+		[ -e "$ROLE" ] || continue
+		screen "USB role ${ROLE%/role}: $(cat "$ROLE")"
+	done
+	for REG in /sys/class/regulator/regulator*; do
+		[ -e "$REG/name" ] || continue
+		[ "$(cat "$REG/name")" = vusb ] || continue
+		screen "vusb regulator: $(cat "$REG/state")"
+	done
+	for CTRL in /sys/class/udc/*; do
+		[ -e "$CTRL/state" ] || continue
+		screen "UDC ${CTRL##*/}: $(cat "$CTRL/state")"
+	done
+}
+
+usb_state
+for ROLE in /sys/class/usb_role/*/role; do
+	[ -e "$ROLE" ] || continue
+	if echo none >"$ROLE"; then
+		sleep 1
+	fi
+	if echo device >"$ROLE"; then
+		screen "USB role reset to device"
+	else
+		screen "USB role reset failed"
+	fi
+done
+usb_state
+
+G=/sys/kernel/config/usb_gadget/b8000f-diagnostic
+if [ -d /sys/kernel/config/usb_gadget ]; then
+	mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409"
+	echo 0x1d6b >"$G/idVendor"
+	echo 0x0104 >"$G/idProduct"
+	echo B8000F-RAM >"$G/strings/0x409/serialnumber"
+	echo B8000-F >"$G/strings/0x409/manufacturer"
+	echo "Alpine eMMC root loader" >"$G/strings/0x409/product"
+	echo "ACM console" >"$G/configs/c.1/strings/0x409/configuration"
+	mkdir -p "$G/functions/acm.usb0"
+	ln -s "$G/functions/acm.usb0" "$G/configs/c.1/acm.usb0"
+	mkdir -p "$G/functions/ecm.usb0"
+	echo 02:50:b8:00:0f:01 >"$G/functions/ecm.usb0/host_addr"
+	echo 02:50:b8:00:0f:02 >"$G/functions/ecm.usb0/dev_addr"
+	ln -s "$G/functions/ecm.usb0" "$G/configs/c.1/ecm.usb0"
+	set -- /sys/class/udc/*
+	if [ -e "$1" ]; then
+		UDC=${1##*/}
+	else
+		UDC=
+	fi
+	if [ -n "$UDC" ] && echo "$UDC" >"$G/UDC"; then
+		echo "USB gadget bound to $UDC" >/dev/kmsg
+		screen "USB gadget bound to $UDC"
+		ip addr add 169.254.1.1/16 dev usb0 2>/dev/null || true
+		ip link set usb0 up 2>/dev/null || true
+		screen "ECM usb0: $(ip addr show usb0 | grep 'inet 169')"
+	fi
+fi
+
+[ -c /dev/ttyGS0 ] || fail "USB gadget unavailable"
+[ -f /stage2-init ] || fail "stage2 init missing"
+/bin/busybox nc -lk -s 169.254.1.1 -p 19791 -e /bin/sh &
+DIAG_PID=$!
+echo waiting-for-emmc > /alpine-stage
+screen "Checking internal eMMC root"
+N=0
+EMMC_BLOCK=
+while [ -z "$EMMC_BLOCK" ] && [ "$N" -lt 15 ]; do
+    for NODE in /sys/block/mmcblk*; do
+        [ -r "$NODE/device/type" ] || continue
+        [ "$(cat "$NODE/device/type")" = MMC ] || continue
+        EMMC_BLOCK=${NODE##*/}
+        break
+    done
+    [ -n "$EMMC_BLOCK" ] && break
+    sleep 1
+    N=$((N + 1))
+done
+[ -n "$EMMC_BLOCK" ] || fail "internal eMMC missing"
+EMMC_SYS=/sys/block/$EMMC_BLOCK
+N=0
+while [ ! -r "$EMMC_SYS/${EMMC_BLOCK}p20/start" ] && [ "$N" -lt 10 ]; do
+    sleep 1
+    N=$((N + 1))
+done
+[ -r "$EMMC_SYS/${EMMC_BLOCK}p20/start" ] || fail "eMMC partitions missing"
+[ "$(cat "$EMMC_SYS/device/cid")" = @EMMC_CID@ ] || fail "unexpected eMMC CID"
+[ "$(cat "$EMMC_SYS/size")" = 30535680 ] || fail "unexpected eMMC capacity"
+[ "$(cat "$EMMC_SYS/${EMMC_BLOCK}p20/start")" = 2902784 ] || fail "unexpected root offset"
+[ "$(cat "$EMMC_SYS/${EMMC_BLOCK}p20/size")" = 27589888 ] || fail "unexpected root capacity"
+[ "$(cat "$EMMC_SYS/${EMMC_BLOCK}p20/uevent" | grep '^PARTNAME=' | cut -d= -f2)" = USRDATA ] || fail "unexpected root partition label"
+echo 512 >"$EMMC_SYS/queue/max_sectors_kb" || fail "cannot set eMMC I/O limit"
+[ "$(cat "$EMMC_SYS/queue/max_sectors_kb")" = 512 ] || fail "unexpected eMMC I/O limit"
+for BOOT in /dev/${EMMC_BLOCK}boot*; do
+    [ -b "$BOOT" ] && blockdev --setro "$BOOT"
+done
+blockdev --setrw "/dev/$EMMC_BLOCK" || fail "cannot unlock eMMC"
+for PART in /dev/${EMMC_BLOCK}p*; do
+    [ -b "$PART" ] || continue
+    if [ "$PART" = "/dev/${EMMC_BLOCK}p20" ]; then
+        blockdev --setrw "$PART" || fail "cannot unlock eMMC root"
+        [ "$(cat "$EMMC_SYS/${PART##*/}/ro")" = 0 ] || fail "eMMC root still read-only"
+    else
+        blockdev --setro "$PART" || fail "cannot lock eMMC partition"
+        [ "$(cat "$EMMC_SYS/${PART##*/}/ro")" = 1 ] || fail "non-root partition still writable"
+    fi
+done
+[ "$(cat "$EMMC_SYS/ro")" = 0 ] || fail "eMMC disk still read-only"
+ROOT=/dev/${EMMC_BLOCK}p20
+mkdir -p /newroot || fail "cannot create newroot"
+mount -t ext4 -o rw,noatime "$ROOT" /newroot || fail "cannot mount eMMC root read-write"
+[ "$(cat /newroot/etc/b8000-emmc-root-id)" = B8000-F-EMMCROOT-v1 ] || fail "wrong eMMC root marker"
+[ "$(cat /newroot/etc/alpine-release)" = 3.24.4 ] || fail "wrong Alpine release"
+[ -x /newroot/init ] || fail "eMMC stage2 init missing"
+mount -t tmpfs -o size=32m tmpfs /newroot/run || fail "cannot mount volatile run"
+mount -t tmpfs -o size=64m tmpfs /newroot/tmp || fail "cannot mount volatile tmp"
+chmod 1777 /newroot/tmp
+screen "Alpine eMMC root ready, read-write"
+echo emmc-root-ready > /alpine-stage
+mount --move /dev /newroot/dev || fail "cannot move dev"
+mount --move /proc /newroot/proc || fail "cannot move proc"
+mount --move /sys /newroot/sys || fail "cannot move sys"
+echo switch-root > /alpine-stage
+kill "$DIAG_PID" 2>/dev/null || true
+wait "$DIAG_PID" 2>/dev/null || true
+exec /bin/busybox switch_root -c /dev/console /newroot /init

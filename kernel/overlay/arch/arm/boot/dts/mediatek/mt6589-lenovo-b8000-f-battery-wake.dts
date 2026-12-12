@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/* RAM-only display, power key and charger probe. Storage stays disabled. */
+
+#include "mt6589-lenovo-b8000-f-display-probe.dts"
+
+/ {
+	model = "Lenovo YOGA Tablet 10 B8000-F (RAM battery wake)";
+};
+
+&i2c6 {
+	status = "okay";
+	charger@6b {
+		omit-battery-class;
+	};
+};

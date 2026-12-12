@@ -1,0 +1,91 @@
+--- a/src/arm_analyzer.c
++++ b/src/arm_analyzer.c
+@@ -1347,10 +1347,13 @@
+             read_u32_va(&a, array.value + 4, &dl) != 0)
+             continue;
+ 
+-                if (!ptr_in_image(&a, dl, 1) || !ptr_in_image(&a, ul, 1))
++                if (!ptr_in_image(&a, dl, thumb) ||
++                    !ptr_in_image(&a, ul, thumb))
+                     continue;
+ 
+-                if (!(dl & 1) || !(ul & 1))
++                if (thumb && (!(dl & 1) || !(ul & 1)))
++                    continue;
++                if (!thumb && ((dl & 3) || (ul & 3)))
+                     continue;
+ 
+                 *ptr_dl = dl;
+@@ -1483,6 +1486,33 @@
+                                                a.insn[a.count - 1].size),
+                     thumb ? "Thumb" : "ARM");
+ 
++            /* The ARM preloader keeps the DA address and jump call in one
++             * straight-line block, rather than the Thumb BLX sequence. */
++            if (!thumb) {
++                for (size_t i = begin; i < end; i++) {
++                    uint32_t literal, target = 0;
++                    if (literal_value(&a, &a.insn[i], &literal) != 0 ||
++                        literal != 0x80001000u)
++                        continue;
++                    for (size_t j = i + 1; j < end && j <= i + 24; j++) {
++                        uint32_t candidate;
++                        if (a.insn[j].id == ARM_INS_BL &&
++                            call_target(&a, begin, j, &candidate) == 0 &&
++                            ptr_in_image(&a, candidate, 0))
++                            target = candidate;
++                        if (is_block_terminator(&a.insn[j]))
++                            break;
++                    }
++                    if (target) {
++                        *bldr_jump = target;
++                        *da_addr = literal;
++                        fprintf(stderr, "[analyzer] bldr_jump: ARM DA block target=0x%08x da=0x%08x\n", target, literal);
++                        close_analysis(&a);
++                        return 0;
++                    }
++                }
++            }
++
+             if (block_has_pattern(&a, begin, end, &block_begin, &block_end) == 0) {
+                 function_begin = begin;
+                 function_end = end;
+@@ -1546,7 +1576,7 @@
+                 last_target = target;
+     }
+ 
+-    if (!last_target || !ptr_in_image(&a, last_target, 1)) {
++    if (!last_target || !ptr_in_image(&a, last_target, thumb)) {
+         fprintf(stderr,
+                 "[analyzer] bldr_jump: no valid BL/BLX target in candidate block"
+                 " (target=0x%08x)\n",
+@@ -1586,7 +1616,7 @@
+         return -1;
+     }
+ 
+-    *bldr_jump = last_target | 1u;
++    *bldr_jump = last_target | (thumb ? 1u : 0u);
+     *da_addr = da;
+     close_analysis(&a);
+     return 0;
+--- a/payload/main.c
++++ b/payload/main.c
+@@ -568,7 +568,7 @@
+                     uint32_t addr, uint32_t arg1, uint32_t arg2);
+                 preloader_bldr_jump_fn_t fn =
+                     (preloader_bldr_jump_fn_t)(uintptr_t)
+-                        (g_preloader_params.ptr_bldr_jump | 1u);
++                        g_preloader_params.ptr_bldr_jump;
+                 fn(msg->jump.addr, msg->jump.r0, msg->jump.r1);
+             } else {
+                 void (*fn)(uint32_t, uint32_t) =
+--- a/src/main.c
++++ b/src/main.c
+@@ -512,6 +512,7 @@
+     serial_t serial;
+     serial.fd = serial_open(port_name, B921600);
+     if (serial.fd < 0) {
++        perror(port_name);
+         fprintf(stderr, "Failed to open serial port\n");
+         exit(1);
+     }

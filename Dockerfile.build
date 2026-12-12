@@ -1,0 +1,3 @@
+FROM alpine:3.24
+RUN apk add --no-cache alpine-sdk binutils bc bison capstone-dev capstone-static clang \
+    cpio dtc flex git lld llvm openssl-dev perl python3

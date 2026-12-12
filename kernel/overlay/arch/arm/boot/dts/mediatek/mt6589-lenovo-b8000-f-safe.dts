@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/* Diagnostic boot for the observed B8000-F. No storage controller is probed. */
+
+#include "mt6589-lenovo-b8000-f.dts"
+
+/ {
+	model = "Lenovo YOGA Tablet 10 B8000-F (RAM diagnostic)";
+
+	chosen {
+		bootargs = "clk_ignore_unused rdinit=/init console=tty0 consoleblank=0 loglevel=7";
+	};
+};
+
+/* The upstream F partition offsets do not match this tablet. */
+&mmc0 { status = "disabled"; };
+&mmc1 { status = "disabled"; };
+&mmc3 { status = "disabled"; };
+
+/* Initial probe needs only the USB serial console and bootloader framebuffer. */
+&i2c0 { status = "disabled"; };
+&i2c1 { status = "disabled"; };
+&i2c2 { status = "disabled"; };
+&i2c3 { status = "disabled"; };
+&i2c4 { status = "disabled"; };
+&i2c5 { status = "disabled"; };
+&i2c6 { status = "disabled"; };
+&sound { status = "disabled"; };
+&gpu { status = "disabled"; };
+
+/* The MT6589 MUSB glue starts as a USB device without a connector node. */
+&usb0 {
+	dr_mode = "otg";
+	/delete-node/ connector;
+};
+
+&mt6320_ldo_vusb {
+	regulator-always-on;
+};

@@ -1,0 +1,4 @@
+NAME="Nirvux"
+ID=alpine
+VERSION_ID=3.24.4
+PRETTY_NAME="Nirvux (Alpine Linux 3.24.4 base)"

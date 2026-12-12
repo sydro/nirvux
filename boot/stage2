@@ -1,0 +1,86 @@
+#!/bin/sh
+# Alpine 3.24.4 userspace, reached by switch_root from the RAM loader.
+# eMMC PID 1: retain the USB console and start Phosh directly.
+
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
+if [ ! -s /etc/machine-id ] && command -v dbus-uuidgen >/dev/null 2>&1; then
+	dbus-uuidgen --ensure=/etc/machine-id
+fi
+if [ -x /usr/local/sbin/b8000-rtc-restore ]; then
+	/usr/local/sbin/b8000-rtc-restore >/run/b8000-rtc-restore.log 2>&1 ||
+		echo 'B8000_RTC_RESTORE_FAILED' >/dev/kmsg
+fi
+echo "ALPINE_ROOT_READY release=$(cat /etc/alpine-release) kernel=$(uname -r)" >/dev/kmsg
+echo "ALPINE_ROOT_READY $(cat /etc/alpine-release)" >/dev/tty0
+
+# Diagnostic shell bound only to the point-to-point USB ECM address.
+/bin/busybox nc -lk -s 169.254.1.1 -p 19792 -e /bin/sh &
+
+# Select the real fuel gauge before Phosh and UPower see the batteries.
+if [ -e /sys/bus/platform/drivers/b8k-battery/b8k-battery ]; then
+	echo b8k-battery >/sys/bus/platform/drivers/b8k-battery/unbind ||
+		echo 'B8000_VOLTAGE_ESTIMATOR_UNBIND_FAILED' >/dev/kmsg
+fi
+if [ -x /usr/local/sbin/b8000-gauge-start ]; then
+	/usr/local/sbin/b8000-gauge-start >/run/b8000-gauge-start.log 2>&1 ||
+		echo 'B8000_GAUGE_START_FAILED' >/dev/kmsg
+fi
+
+# Bring up the SDIO radio as soon as the integrated root is available.
+# Association remains explicit: no Wi-Fi credential is stored in this image.
+if [ -x /usr/local/sbin/b8000-wifi ]; then
+	(
+		if /usr/local/sbin/b8000-wifi start > /run/b8000-wifi-start.log 2>&1; then
+			touch /run/b8000-wifi-ready
+			echo B8000_WIFI_READY >/dev/kmsg
+		else
+			echo B8000_WIFI_START_FAILED >/dev/kmsg
+		fi
+	) &
+fi
+
+# The power key releases trigger the tested s2idle/Wi-Fi/USB recovery path.
+if [ -x /usr/local/sbin/b8000-powerd ]; then
+	/usr/local/sbin/b8000-powerd >/run/b8000-powerd.log 2>&1 &
+fi
+
+# Classify each USB source and apply the BQ24196 input limit.
+if [ -x /usr/local/sbin/b8000-charge-auto ]; then
+	/usr/local/sbin/b8000-charge-auto </dev/null >/run/b8000-charge-auto.console 2>&1 &
+fi
+
+if [ -x /usr/local/sbin/b8000-phosh-direct ]; then
+	(
+		restarts=0
+		while :; do
+			/usr/local/sbin/b8000-phosh-direct >>/run/b8000-phosh-direct.log 2>&1
+			status=$?
+			if [ -e /run/b8000-shutdown-requested ] ||
+				/usr/bin/gdbus call --system --dest org.freedesktop.login1 \
+					--object-path /org/freedesktop/login1 \
+					--method org.freedesktop.DBus.Properties.Get \
+					org.freedesktop.login1.Manager PreparingForShutdown 2>/dev/null |
+					grep -q '<true>'; then
+				echo 'PHOSH_SUPERVISOR_SHUTDOWN' >>/run/b8000-phosh-direct.log
+				break
+			fi
+			if [ "$restarts" -ge 3 ]; then
+				echo "PHOSH_SUPERVISOR_STOP status=$status restarts=$restarts" >>/run/b8000-phosh-direct.log
+				break
+			fi
+			restarts=$((restarts + 1))
+			echo "PHOSH_SUPERVISOR_RESTART status=$status attempt=$restarts" >>/run/b8000-phosh-direct.log
+			sleep 3
+		done
+	) </dev/null >/run/b8000-phosh-supervisor.log 2>&1 &
+else
+	echo 'PHOSH_SUPERVISOR_STOP: launcher missing' >/run/b8000-phosh-direct.log
+fi
+
+while :; do
+	if [ -c /dev/ttyGS0 ]; then
+		/bin/busybox stty -F /dev/ttyGS0 raw -echo 2>/dev/null || true
+		/bin/busybox cat /dev/ttyGS0 | /bin/sh >/dev/ttyGS0 2>&1
+	fi
+	sleep 1
+done

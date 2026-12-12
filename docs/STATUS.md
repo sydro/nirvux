@@ -26,11 +26,16 @@
   release Lenovo già verificata. Per `UBOOT` il DA riporta il settore 80128.
 - Immagini di boot rigenerate usando il BOOTIMG appena acquisito, con hash e
   dimensioni verificati. Boot1 e LK coincidono con le letture locali precedenti.
+- Avvio della nuova `nirvux-installer-ram.img` provato sul B8000-F: `da-boot`
+  ha caricato l'immagine in RAM e il tablet ha esposto USB ECM. Il trasferimento
+  dell'archivio Alpine verificato e lo `switch_root` sono riusciti; sullo
+  schermo compare `NIRVUX_INSTALLER_RAM_READY`. La shell remota riporta kernel
+  `7.1.0-b8000h29`, Alpine `3.24.4`, root `tmpfs` da 256 MiB e nessuna
+  partizione eMMC montata.
 - Gli input del tablet e i prodotti della build sono ignorati da Git.
 
 ## Ancora da provare
 
-- Avvio della nuova immagine in RAM sul tablet.
 - Procedura automatizzata di installazione di p20 e BOOTIMG generati da
   questo repository. I suoi controlli statici non sostituiscono la prova
   di readback sul dispositivo.

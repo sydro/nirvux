@@ -25,9 +25,21 @@ sudo ip addr add 169.254.1.2/16 dev NOME_INTERFACCIA_ECM
 python3 scripts/send-installer-rootfs.py
 ```
 
-Il secondo comando trasferisce l'installer Alpine (circa 4 MiB), ne fa
+Su PC con NetworkManager, l'indirizzo si può impostare temporaneamente senza
+modificare il profilo salvato:
+
+```sh
+nmcli device modify NOME_INTERFACCIA_ECM ipv4.method manual ipv4.addresses 169.254.1.2/16
+```
+
+Eseguire poi `scripts/send-installer-rootfs.py` come sopra.
+
+`scripts/send-installer-rootfs.py` trasferisce l'installer Alpine (circa 4 MiB), ne fa
 controllare l'hash al tablet e richiede il passaggio alla shell in RAM.
 La porta di comando è `169.254.1.1:19792`.
+Sul B8000-F di sviluppo questo percorso è stato verificato fino alla scritta
+`NIRVUX_INSTALLER_RAM_READY`; la root risultava `tmpfs` e nessuna partizione
+eMMC era montata.
 
 ## 2. Installazione della root su eMMC
 

@@ -42,6 +42,7 @@ def main() -> None:
     copy(REPO / 'boot/stage2-installer', 'init', 0o755, INSTALLER)
     copy(REPO / 'scripts/install-emmc-on-tablet.sh', 'usr/local/sbin/nirvux-install-emmc', 0o755, INSTALLER)
     copy(REPO / 'boot/stage2', 'init', 0o755)
+    copy(BUILD / 'kernelrelease', 'etc/b8000-kernel-release')
     (SYSTEM / 'etc/b8000-emmc-root-id').write_text('B8000-F-EMMCROOT-v1\n')
     (SYSTEM / 'etc/machine-id').write_text('')  # unique ID generated at first boot
     (SYSTEM / 'var/lib/b8000-phosh/.config').mkdir(parents=True, exist_ok=True)

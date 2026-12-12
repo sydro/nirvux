@@ -1,0 +1,91 @@
+#!/bin/busybox sh
+# Boot an already installed Nirvux rootfs on the removable microSD.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+/bin/busybox mkdir -p /bin /sbin /usr/bin /usr/sbin
+/bin/busybox --install -s
+mkdir -p /dev /proc /sys /sys/kernel/config
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t configfs configfs /sys/kernel/config
+
+screen() { echo "$*" >/dev/tty0 2>/dev/null || true; }
+fail() {
+	screen "NIRVUX_SD_BOOT_FAIL: $*"
+	echo "NIRVUX_SD_BOOT_FAIL: $*" >/dev/kmsg
+	while :; do sleep 10; done
+}
+screen "Nirvux: starting system from microSD"
+
+for ROLE in /sys/class/usb_role/*/role; do
+	[ -e "$ROLE" ] || continue
+	echo none >"$ROLE" || true
+	sleep 1
+	echo device >"$ROLE" || true
+done
+G=/sys/kernel/config/usb_gadget/b8000f-diagnostic
+if [ -d /sys/kernel/config/usb_gadget ]; then
+	mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409"
+	echo 0x1d6b >"$G/idVendor"
+	echo 0x0104 >"$G/idProduct"
+	echo B8000F-RAM >"$G/strings/0x409/serialnumber"
+	echo B8000-F >"$G/strings/0x409/manufacturer"
+	echo "Nirvux microSD root" >"$G/strings/0x409/product"
+	echo "ACM console" >"$G/configs/c.1/strings/0x409/configuration"
+	mkdir -p "$G/functions/acm.usb0" "$G/functions/ecm.usb0"
+	ln -s "$G/functions/acm.usb0" "$G/configs/c.1/acm.usb0"
+	echo 02:50:b8:00:0f:01 >"$G/functions/ecm.usb0/host_addr"
+	echo 02:50:b8:00:0f:02 >"$G/functions/ecm.usb0/dev_addr"
+	ln -s "$G/functions/ecm.usb0" "$G/configs/c.1/ecm.usb0"
+	set -- /sys/class/udc/*
+	[ -e "$1" ] || fail "USB device controller missing"
+	echo "${1##*/}" >"$G/UDC" || fail "cannot bind USB device controller"
+	ip addr add 169.254.1.1/16 dev usb0 || fail "cannot assign USB address"
+	ip link set usb0 up || fail "cannot start USB network"
+fi
+
+SD_BLOCK=
+EMMC_BLOCK=
+N=0
+while [ -z "$SD_BLOCK" ] && [ "$N" -lt 30 ]; do
+	for NODE in /sys/block/mmcblk*; do
+		[ -r "$NODE/device/type" ] || continue
+		case "$(cat "$NODE/device/type")" in
+			SD)
+				[ -z "$SD_BLOCK" ] || fail "more than one microSD detected"
+				SD_BLOCK=${NODE##*/}
+				;;
+			MMC) EMMC_BLOCK=${NODE##*/} ;;
+		esac
+	done
+	[ -n "$SD_BLOCK" ] && break
+	sleep 1
+	N=$((N + 1))
+done
+[ -n "$SD_BLOCK" ] || fail "microSD not detected"
+[ -n "$EMMC_BLOCK" ] || fail "internal eMMC not detected"
+case "$(readlink -f "/sys/block/$SD_BLOCK/device")" in
+	*11240000.mmc*) ;;
+	*) fail "wrong microSD controller" ;;
+esac
+blockdev --setro "/dev/$EMMC_BLOCK" || fail "cannot protect internal eMMC"
+for PART in /dev/${EMMC_BLOCK}p* /dev/${EMMC_BLOCK}boot*; do
+	[ -b "$PART" ] || continue
+	blockdev --setro "$PART" || fail "cannot protect internal eMMC partition"
+done
+echo 64 >"/sys/block/$SD_BLOCK/queue/max_sectors_kb" || fail "cannot set 64 KiB SD I/O limit"
+[ "$(cat "/sys/block/$SD_BLOCK/queue/max_sectors_kb")" = 64 ] || fail "wrong SD I/O limit"
+mkdir -p /newroot
+mount -t ext4 -o rw,noatime "/dev/$SD_BLOCK" /newroot || fail "cannot mount microSD"
+[ "$(cat /newroot/etc/b8000-sd-root-id)" = B8000-F-SDROOT-v2 ] || fail "wrong microSD root"
+[ "$(cat /newroot/etc/alpine-release)" = 3.24.4 ] || fail "wrong Alpine release"
+[ "$(cat /newroot/etc/b8000-kernel-release)" = "$(uname -r)" ] || fail "kernel and rootfs differ"
+[ -x /newroot/init ] || fail "system init missing"
+mount -t tmpfs -o size=32m tmpfs /newroot/run || fail "cannot mount RAM run"
+mount -t tmpfs -o size=64m tmpfs /newroot/tmp || fail "cannot mount RAM tmp"
+chmod 1777 /newroot/tmp
+mount --move /dev /newroot/dev || fail "cannot move dev"
+mount --move /proc /newroot/proc || fail "cannot move proc"
+mount --move /sys /newroot/sys || fail "cannot move sys"
+screen "Nirvux: microSD root ready"
+exec /bin/busybox switch_root -c /dev/console /newroot /init

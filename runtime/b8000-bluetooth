@@ -3,7 +3,7 @@
 set -eu
 
 MODULES=/usr/local/lib/b8000-modules
-KERNEL=7.1.0-b8000h29-gdf53029131d4-dirty
+KERNEL=$(cat /etc/b8000-kernel-release)
 BOOT_OFF_MARKER=/run/b8000-bluetooth-boot-off-applied
 
 loaded() {

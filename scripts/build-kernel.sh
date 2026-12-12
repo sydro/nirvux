@@ -9,6 +9,7 @@ command -v make >/dev/null
 jobs=${JOBS:-4}
 make -C "$k" ARCH=arm LLVM=1 olddefconfig
 make -C "$k" ARCH=arm LLVM=1 -j"$jobs" zImage dtbs modules
+make -C "$k" ARCH=arm LLVM=1 mediatek/mt6589-lenovo-b8000-f-emmc-gauge-sd.dtb
 mkdir -p "$repo/build/modules" "$repo/build/external-modules"
 cp "$repo/kernel/external/"*.c "$repo/kernel/external/Makefile" "$repo/build/external-modules/"
 make -C "$k" ARCH=arm LLVM=1 M="$repo/build/external-modules" modules
@@ -21,6 +22,7 @@ for name in wmt cfg80211 wlan_mt6628 rfkill bluetooth bt_mt6628 \
 done
 cp "$k/arch/arm/boot/zImage" "$repo/build/zImage"
 cp "$k/arch/arm/boot/dts/mediatek/mt6589-lenovo-b8000-f-emmc-gauge.dtb" "$repo/build/b8000-f.dtb"
+cp "$k/arch/arm/boot/dts/mediatek/mt6589-lenovo-b8000-f-emmc-gauge-sd.dtb" "$repo/build/b8000-f-sd.dtb"
 make -s -C "$k" ARCH=arm LLVM=1 kernelrelease > "$repo/build/kernelrelease"
 (cd "$repo/build/modules" && sha256sum ./*.ko > SHA256SUMS)
 echo "Kernel built: $(cat "$repo/build/kernelrelease")"

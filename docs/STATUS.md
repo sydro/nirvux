@@ -18,8 +18,8 @@
   statico. Il parser riconosce offline preloader e LK letti dal tablet.
 - Plugin Phosh, modulo Squeekboard e programmi Rust ARMv7 compilati da
   sorgente. Rootfs Alpine 3.24 ARMv7 rigenerata con gli stessi moduli kernel.
-- Tre immagini BOOTIMG generate e verificate con SHA-256; le due immagini
-  non riempite sono sotto il limite di 6 MiB.
+- Immagini BOOTIMG per installer RAM, microSD ed eMMC generate e verificate
+  con SHA-256; tutte le immagini non riempite sono sotto il limite di 6 MiB.
 - Acquisizione USB completa sul B8000-F di sviluppo, con tre sessioni
   preloader e CID identico: boot1, `UBOOT`, `BOOTIMG` e `ANDROID` letti in
   sola lettura. I sei firmware estratti da `ANDROID` coincidono con la
@@ -32,6 +32,13 @@
   schermo compare `NIRVUX_INSTALLER_RAM_READY`. La shell remota riporta kernel
   `7.1.0-b8000h29`, Alpine `3.24.4`, root `tmpfs` da 256 MiB e nessuna
   partizione eMMC montata.
+- Installazione guidata sulla microSD del tablet di sviluppo: scheda SMI da
+  14,8 GiB riconosciuta come `mmcblk1` sul controller atteso, con eMMC in
+  sola lettura e limite I/O microSD di 64 KiB. Formattazione ext4 riuscita,
+  archivio rootfs da 271,6 MiB trasferito e SHA-256 verificato dal tablet,
+  `sync` completato. Il sistema ha montato `/dev/mmcblk1` come root
+  `rw,noatime` con Alpine 3.24.4 e kernel `7.1.0-b8000h29`; Phosh è partito
+  e l'utente ne ha confermato il funzionamento.
 - Gli input del tablet e i prodotti della build sono ignorati da Git.
 
 ## Ancora da provare
@@ -43,6 +50,9 @@
   nel checkout MTKClient è disponibile ma non è stato provato via USB.
 - Prova funzionale sul tablet dei plugin ARMv7 ricompilati da questo
   repository.
+- Prova hardware di `nirvux-sd-root-ram.img` dopo uno spegnimento, senza
+  formattare nuovamente la microSD.
 
-La rootfs e le immagini generate qui sono un progetto riproducibile in
-preparazione; la prova hardware del percorso completo resta aperta.
+Il percorso completo microSD è riuscito sul tablet di sviluppo. L'avvio
+successivo dalla microSD e il percorso di installazione su eMMC restano da
+verificare separatamente.

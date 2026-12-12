@@ -12,10 +12,22 @@ REPO = Path(__file__).resolve().parent.parent
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--adb-reboot', action='store_true', help='reboot a single attached Android device')
+    p.add_argument('--timeout', type=int, default=180,
+                   help='seconds to wait for the preloader (default: 180)')
     p.add_argument('--emmc-root', action='store_true',
                    help='load eMMC boot image in RAM to test an already installed p20 root')
+    p.add_argument('--sd-install', action='store_true',
+                   help='boot the guided microSD installer in RAM')
+    p.add_argument('--sd-root', action='store_true',
+                   help='boot the previously installed microSD rootfs without erasing it')
     args = p.parse_args()
-    name = 'nirvux-emmc.img' if args.emmc_root else 'nirvux-installer-ram.img'
+    if args.timeout < 1:
+        p.error('--timeout must be positive')
+    if sum((args.emmc_root, args.sd_install, args.sd_root)) > 1:
+        p.error('boot modes are mutually exclusive')
+    name = ('nirvux-sd-root-ram.img' if args.sd_root else
+            'nirvux-sd-installer-ram.img' if args.sd_install else
+            'nirvux-emmc.img' if args.emmc_root else 'nirvux-installer-ram.img')
     image = REPO / 'build/images' / name
     loader = REPO / 'build/loader/da-boot'
     payload = REPO / 'build/loader/payload.bin'
@@ -45,7 +57,7 @@ def main() -> None:
         else:
             print('Listener armed. Connect or reboot the powered-off tablet now.', flush=True)
         try:
-            result = proc.wait(timeout=180)
+            result = proc.wait(timeout=args.timeout)
         except subprocess.TimeoutExpired:
             proc.terminate()
             raise SystemExit(f'Timed out; see {log}') from None

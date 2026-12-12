@@ -1,5 +1,45 @@
 # Avvio in RAM e installazione
 
+## Installazione guidata sulla microSD
+
+Preparare prima gli input del proprio B8000-F e la build seguendo
+[BUILD.md](BUILD.md). Serve una microSD da almeno 2 GiB inserita nel tablet;
+**tutti i dati presenti sulla scheda saranno cancellati**. La memoria interna
+eMMC viene impostata in sola lettura durante questa procedura.
+
+Da un terminale sul PC Linux, nella radice del repository:
+
+```sh
+python3 scripts/install-to-microsd.py --check
+python3 scripts/install-to-microsd.py
+```
+
+Lo script chiede di spegnere e scollegare il tablet, poi mette in ascolto il
+loader e indica quando collegare il cavo USB. Carica kernel e installer in RAM,
+riconosce la microSD dal tipo e dal controller, mostra nome e capacità e chiede
+di digitare `FORMATTA`. Solo dopo questa conferma cancella e formatta **l'intera
+microSD** come ext4, senza tabella delle partizioni. Trasferisce la rootfs Phosh
+generata dalla build, controlla SHA-256 e avvia il sistema dalla scheda.
+Mostra periodicamente l'avanzamento; il controller microSD del B8000-F usa il
+profilo prudente a 1 MHz e richieste massime di 64 KiB, quindi la copia può
+durare decine di minuti. Non scollegare il cavo durante la copia.
+Se il trasferimento si interrompe, i file sulla microSD sono incompleti:
+spegnere il tablet e ripetere lo script dall'inizio. La nuova conferma
+`FORMATTA` cancella la copia parziale e reinstalla la rootfs verificata.
+
+L'immagine di boot rimane in RAM. Dopo uno spegnimento, per avviare di nuovo
+**la stessa microSD senza cancellarla**, eseguire:
+
+```sh
+python3 scripts/install-to-microsd.py --boot-existing
+```
+
+Anche questo comando guida il collegamento del tablet spento, poi verifica che
+la root montata sia ext4 sulla microSD e che Phosh parta. L'installazione su
+eMMC descritta sotto è una procedura distinta.
+
+## Installazione su eMMC
+
 Questa guida prepara l'installazione; la procedura generata da questo
 repository non è ancora stata provata end-to-end su un tablet pulito.
 Controllare sempre gli output prima dei passaggi con `--execute`.

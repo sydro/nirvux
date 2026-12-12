@@ -51,10 +51,12 @@ python3 scripts/build-boot.py
 python3 scripts/check-publication.py
 ```
 
-`build-kernel.sh` produce `build/zImage`, `build/b8000-f.dtb` e i moduli.
+`build-kernel.sh` produce `build/zImage`, `build/b8000-f.dtb`,
+`build/b8000-f-sd.dtb` e i moduli.
 `build-rootfs.sh` produce l'installer Alpine minimo e la rootfs completa
-con Phosh. `build-boot.py` produce in `build/images/` l'immagine temporanea
-RAM, l'immagine che monta p20 e la versione BOOTIMG riempita a 6 MiB.
+con Phosh. `build-boot.py` produce in `build/images/` le immagini temporanee
+RAM, comprese `nirvux-sd-installer-ram.img` e `nirvux-sd-root-ram.img`,
+l'immagine che monta p20 e la versione BOOTIMG riempita a 6 MiB.
 Gli SHA-256 sono in `build/*SHA256SUMS`.
 
 Il container UI ricompila i plugin Phosh, il modulo Squeekboard e i due

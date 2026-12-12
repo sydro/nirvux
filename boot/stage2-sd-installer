@@ -1,0 +1,124 @@
+#!/bin/sh
+# Install the generated Phosh rootfs on the removable SD card, then boot it.
+set -eu
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
+
+screen() { echo "$*" >/dev/tty0 2>/dev/null || true; }
+BACKLIGHT=
+for LIGHT in /sys/class/backlight/*; do
+	[ -w "$LIGHT/brightness" ] && [ -r "$LIGHT/max_brightness" ] || continue
+	BACKLIGHT=$LIGHT
+	cat "$LIGHT/brightness" >/sd-previous-brightness
+	MAX=$(cat "$LIGHT/max_brightness")
+	LOW=$((MAX / 6))
+	[ "$LOW" -ge 1 ] || LOW=1
+	echo "$LOW" >"$LIGHT/brightness" || true
+	break
+done
+fail() {
+	echo "failed: $*" >/sd-stage
+	screen "NIRVUX_SD_INSTALL_FAIL: $*"
+	echo "NIRVUX_SD_INSTALL_FAIL: $*" >/dev/kmsg
+	while :; do sleep 10; done
+}
+
+/bin/busybox nc -lk -s 169.254.1.1 -p 19792 -e /bin/sh &
+DIAG_PID=$!
+echo detecting-card >/sd-stage
+screen "Nirvux microSD installer: identifying card"
+
+SD_BLOCK=
+EMMC_BLOCK=
+N=0
+while [ -z "$SD_BLOCK" ] && [ "$N" -lt 30 ]; do
+	for NODE in /sys/block/mmcblk*; do
+		[ -r "$NODE/device/type" ] || continue
+		TYPE=$(cat "$NODE/device/type")
+		case "$TYPE" in
+			SD)
+				[ -z "$SD_BLOCK" ] || fail "more than one SD card detected"
+				SD_BLOCK=${NODE##*/}
+				;;
+			MMC) EMMC_BLOCK=${NODE##*/} ;;
+		esac
+	done
+	[ -n "$SD_BLOCK" ] && break
+	sleep 1
+	N=$((N + 1))
+done
+[ -n "$SD_BLOCK" ] || fail "microSD not detected"
+[ -n "$EMMC_BLOCK" ] || fail "internal eMMC not detected"
+[ "$SD_BLOCK" != "$EMMC_BLOCK" ] || fail "SD and eMMC are the same device"
+[ -b "/dev/$SD_BLOCK" ] || fail "microSD block device missing"
+[ "$(cat "/sys/block/$SD_BLOCK/device/type")" = SD ] || fail "target is not a microSD"
+case "$(readlink -f "/sys/block/$SD_BLOCK/device")" in
+	*11240000.mmc*) ;;
+	*) fail "microSD is not on the expected B8000-F controller" ;;
+esac
+SIZE=$(cat "/sys/block/$SD_BLOCK/size")
+[ "$SIZE" -ge 4194304 ] || fail "microSD smaller than 2 GiB"
+if grep -q "^/dev/$SD_BLOCK" /proc/mounts; then
+	fail "microSD is already mounted"
+fi
+blockdev --setro "/dev/$EMMC_BLOCK" || fail "cannot protect internal eMMC"
+for PART in /dev/${EMMC_BLOCK}p* /dev/${EMMC_BLOCK}boot*; do
+	[ -b "$PART" ] || continue
+	blockdev --setro "$PART" || fail "cannot protect internal eMMC partition"
+done
+[ "$(cat "/sys/block/$EMMC_BLOCK/ro")" = 1 ] || fail "internal eMMC remains writable"
+echo 64 >"/sys/block/$SD_BLOCK/queue/max_sectors_kb" || fail "cannot set 64 KiB SD I/O limit"
+[ "$(cat "/sys/block/$SD_BLOCK/queue/max_sectors_kb")" = 64 ] || fail "wrong SD I/O limit"
+{
+	echo "DEVICE=$SD_BLOCK"
+	echo "NAME=$(cat "/sys/block/$SD_BLOCK/device/name")"
+	echo "SECTORS=$SIZE"
+	echo "TYPE=SD"
+} >/sd-info
+echo awaiting-format-approval >/sd-stage
+screen "microSD detected; waiting for PC confirmation before erasing"
+while [ ! -e /go-format ]; do sleep 1; done
+
+echo erasing >/sd-stage
+screen "Erasing microSD $SD_BLOCK (internal eMMC stays read-only)"
+dd if=/dev/zero of="/dev/$SD_BLOCK" bs=1M count=8 conv=fsync >/sd-format.log 2>&1 || fail "cannot erase card header"
+mkfs.ext4 -F -L NIRVUXSD -m 0 -N 131072 "/dev/$SD_BLOCK" >>/sd-format.log 2>&1 || fail "cannot format microSD ext4"
+mkdir -p /sdroot || fail "cannot create SD mount point"
+mount -t ext4 -o rw,noatime "/dev/$SD_BLOCK" /sdroot || fail "cannot mount formatted microSD"
+echo awaiting-rootfs >/sd-stage
+screen "microSD ext4 ready; awaiting verified Phosh rootfs"
+
+/bin/busybox mkfifo /rootfs.pipe || fail "cannot create rootfs pipe"
+(
+	/bin/busybox nc -l -s 169.254.1.1 -p 19793 < /dev/null |
+		/bin/busybox tee /rootfs.pipe |
+		/bin/busybox sha256sum >/rootfs-stream.sha256
+) &
+RECEIVER_PID=$!
+echo extracting >/sd-stage
+/bin/busybox tar -xzf /rootfs.pipe -C /sdroot >/sd-extract.log 2>&1 || fail "cannot extract Phosh rootfs"
+wait "$RECEIVER_PID" || fail "rootfs receiver failed"
+set -- $(cat /rootfs-stream.sha256)
+[ "$1" = @SYSTEM_SHA256@ ] || fail "rootfs SHA-256 mismatch"
+[ "$(cat /sdroot/etc/alpine-release)" = 3.24.4 ] || fail "wrong Alpine release"
+[ "$(cat /sdroot/etc/b8000-kernel-release)" = "$(uname -r)" ] || fail "kernel and rootfs differ"
+[ -x /sdroot/usr/bin/phosh-session ] || fail "Phosh missing"
+[ -x /sdroot/init ] || fail "system init missing"
+echo B8000-F-SDROOT-v2 >/sdroot/etc/b8000-sd-root-id
+sync || fail "cannot sync microSD"
+echo ready-for-switch >/sd-stage
+screen "Verified Phosh rootfs on microSD; waiting for PC switch command"
+while [ ! -e /go-sd ]; do sleep 1; done
+
+mount -t tmpfs -o size=32m tmpfs /sdroot/run || fail "cannot mount RAM run"
+mount -t tmpfs -o size=64m tmpfs /sdroot/tmp || fail "cannot mount RAM tmp"
+chmod 1777 /sdroot/tmp
+mount --move /dev /sdroot/dev || fail "cannot move dev"
+mount --move /proc /sdroot/proc || fail "cannot move proc"
+mount --move /sys /sdroot/sys || fail "cannot move sys"
+echo switch-root >/sd-stage
+if [ -n "$BACKLIGHT" ] && [ -r /sd-previous-brightness ]; then
+	cat /sd-previous-brightness >"$BACKLIGHT/brightness" || true
+fi
+kill "$DIAG_PID" 2>/dev/null || true
+wait "$DIAG_PID" 2>/dev/null || true
+exec /bin/busybox switch_root -c /dev/console /sdroot /init

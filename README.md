@@ -15,7 +15,7 @@ numerici nella barra sono ordinati CPU, RAM, batteria. Il Bluetooth parte spento
 | --- | --- |
 | `docs/` | Architettura, hardware, acquisizione USB, build, installazione e stato |
 | `kernel/` | Configurazione, patch e file sorgente aggiunti al kernel fissato |
-| `boot/` | Due initramfs: installer temporaneo in RAM e avvio da eMMC |
+| `boot/` | Initramfs per installer RAM, microSD ed eMMC |
 | `runtime/` | Servizi, configurazioni e componenti Phosh |
 | `apps/` | Sorgente dell'app Wayland di prova |
 | `artwork/` | Nome e sfondi Nirvux |
@@ -27,9 +27,10 @@ numerici nella barra sono ordinati CPU, RAM, batteria. Il Bluetooth parte spento
    poi leggere i [prerequisiti della build](docs/BUILD.md).
 2. Eseguire `scripts/prepare-sources.sh`, compilare kernel e loader, quindi
    `scripts/build-rootfs.sh` e `scripts/build-boot.py`.
-3. Seguire [avvio in RAM e installazione](docs/INSTALL.md). La modalità RAM
-   carica un **installer Alpine minimale** tramite USB; il sistema Phosh
-   completo risiede nella rootfs per eMMC.
+3. Seguire [l'installazione guidata su microSD](docs/INSTALL.md) con
+   `python3 scripts/install-to-microsd.py`, oppure la procedura eMMC. Il kernel
+   e l'installer sono caricati in RAM; la rootfs Phosh completa viene copiata
+   sulla microSD o sulla eMMC in base alla procedura scelta.
 
 La build pubblica contiene il codice e le istruzioni. Preloader, LK,
 BOOTIMG, firmware MT6628 e CID sono acquisiti dal tablet con lo script USB
@@ -40,9 +41,9 @@ della sua memoria è incluso nel repository.
 
 **Stato della riproduzione:** kernel, moduli, loader, componenti UI, rootfs e
 immagini di boot sono stati ricostruiti da un checkout pulito. L'acquisizione
-USB completa è riuscita sul B8000-F di sviluppo e le immagini sono state
-rigenerate usando i file appena letti. Il primo avvio di queste nuove
-immagini richiede ancora una prova hardware. Vedi [stato e limiti](docs/STATUS.md).
+USB completa e l'installazione guidata su microSD con avvio di Phosh sono
+riuscite sul B8000-F di sviluppo. Vedi [stato e limiti](docs/STATUS.md) per le
+prove ancora aperte.
 
 Questo repository non esegue scritture sul tablet durante la build. La
 formattazione di `USRDATA` e la scrittura di `BOOTIMG` richiedono comandi

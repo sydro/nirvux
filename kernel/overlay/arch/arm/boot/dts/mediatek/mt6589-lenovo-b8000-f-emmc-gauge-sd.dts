@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/* Installed eMMC system plus the microSD slot at the tested 1 MHz clock. */
+
+#include "mt6589-lenovo-b8000-f-emmc-gauge.dts"
+
+/ {
+	model = "Lenovo YOGA Tablet 10 B8000-F (eMMC gauge and microSD)";
+};
+
+&mmc1 {
+	status = "okay";
+	/delete-property/ cd-gpios;
+	/delete-property/ sd-uhs-sdr104;
+	/delete-property/ sd-uhs-sdr50;
+	/delete-property/ sd-uhs-ddr50;
+	/delete-property/ cap-sd-highspeed;
+	broken-cd;
+	max-frequency = <1000000>;
+};

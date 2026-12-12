@@ -5,12 +5,15 @@ flowchart LR
   K[Kernel 7.1 + DTB B8000-F] --> B[BOOTIMG MediaTek]
   B --> R[Initramfs BusyBox]
   R -->|RAM| I[Installer Alpine su tmpfs]
+  R -->|microSD| S[Root ext4 su microSD]
   R -->|eMMC| E[Root ext4 USRDATA p20]
   I -->|archivio via USB ECM| E
-  E --> P[Phosh + Phoc + Squeekboard]
+  I -->|archivio via USB ECM| S
+  S --> P[Phosh + Phoc + Squeekboard]
+  E --> P
 ```
 
-`scripts/build-boot.py` produce due immagini con lo stesso kernel e DTB:
+`scripts/build-boot.py` produce immagini con lo stesso kernel e due profili DTB:
 
 - `nirvux-installer-ram.img`: caricato dal preloader con `da-boot` senza
   scrivere partizioni. L'initramfs espone USB ECM e riceve un piccolo
@@ -18,6 +21,11 @@ flowchart LR
 - `nirvux-emmc.img`: l'initramfs identifica la eMMC con CID e layout,
   protegge le altre partizioni e monta p20 come root ext4. La versione
   riempita a 6 MiB è il candidato per BOOTIMG p10.
+- `nirvux-sd-installer-ram.img`: usa il DTB che abilita la microSD a 1 MHz.
+  L'installer in RAM formatta soltanto la scheda identificata come SD, poi
+  verifica e avvia la rootfs Phosh copiata via USB.
+- `nirvux-sd-root-ram.img`: avvia la microSD già preparata senza formattarla.
+  Viene caricato in RAM dal PC dopo ogni spegnimento.
 
 Il boot image non contiene la rootfs grafica: il limite BOOTIMG è 6 MiB.
 La rootfs completa è costruita da Alpine ARMv7 e riceve i moduli, i firmware

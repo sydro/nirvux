@@ -3,7 +3,7 @@
 set -eu
 
 MODULES=/usr/local/lib/b8000-modules
-KERNEL=7.1.0-b8000h29-gdf53029131d4-dirty
+KERNEL=$(cat /etc/b8000-kernel-release)
 CONFIG=/run/b8000-wifi.conf
 
 loaded() {
@@ -16,6 +16,7 @@ start() {
 		exit 1
 	}
 	if ! loaded wmt; then insmod "$MODULES/wmt.ko"; fi
+	if ! loaded rfkill; then insmod "$MODULES/rfkill.ko"; fi
 	if ! loaded cfg80211; then insmod "$MODULES/cfg80211.ko"; fi
 	if ! loaded wlan_mt6628; then insmod "$MODULES/wlan_mt6628.ko"; fi
 	i=0

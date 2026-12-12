@@ -21,6 +21,14 @@ def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def sha_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def settings() -> str:
     path = REPO / 'config/device.env'
     for line in path.read_text().splitlines():
@@ -94,15 +102,28 @@ def main() -> None:
         raise SystemExit('Invalid stock boot image')
     archive = (BUILD / 'installer-rootfs.tar.gz').read_bytes()
     installer_hash = sha(archive)
+    system_hash = sha_file(BUILD / 'system-rootfs.tar.gz')
+    rootfs_sums = (BUILD / 'rootfs-SHA256SUMS').read_text().splitlines()
+    if f'{system_hash}  system-rootfs.tar.gz' not in rootfs_sums:
+        raise SystemExit('Full rootfs differs from build manifest')
     init_ram = (REPO / 'boot/init-ram').read_text().replace('@INSTALLER_SHA256@', installer_hash).encode()
     init_emmc = (REPO / 'boot/init-emmc').read_text().replace('@EMMC_CID@', cid).encode()
     zimage = (BUILD / 'zImage').read_bytes()
     dtb = (BUILD / 'b8000-f.dtb').read_bytes()
+    sd_dtb = (BUILD / 'b8000-f-sd.dtb').read_bytes()
     kernel = mtk(zimage + dtb, 'KERNEL')
+    sd_kernel = mtk(zimage + sd_dtb, 'KERNEL')
+    sd_installer = (REPO / 'boot/stage2-sd-installer').read_text().replace(
+        '@SYSTEM_SHA256@', system_hash).encode()
     OUT.mkdir(parents=True, exist_ok=True)
     outputs = {
         'nirvux-installer-ram.img': boot_image(kernel,
             ramdisk(init_ram, (REPO / 'boot/stage2-installer').read_bytes()), stock),
+        'nirvux-sd-installer-ram.img': boot_image(sd_kernel,
+            ramdisk(init_ram, sd_installer), stock),
+        'nirvux-sd-root-ram.img': boot_image(sd_kernel,
+            ramdisk((REPO / 'boot/init-sd').read_bytes(),
+                    (REPO / 'boot/stage2').read_bytes()), stock),
         'nirvux-emmc.img': boot_image(kernel,
             ramdisk(init_emmc, (REPO / 'boot/stage2').read_bytes()), stock),
     }
@@ -113,7 +134,8 @@ def main() -> None:
         for name, data in outputs.items():
             f.write(f'{sha(data)}  {name}\n')
     print(f'Boot images built: installer={len(outputs["nirvux-installer-ram.img"])} '
-          f'emmc={len(outputs["nirvux-emmc.img"])} CID={cid}')
+          f'sd_installer={len(outputs["nirvux-sd-installer-ram.img"])} '
+          f'emmc={len(outputs["nirvux-emmc.img"])}')
 
 
 if __name__ == '__main__':

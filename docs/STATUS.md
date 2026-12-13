@@ -39,6 +39,10 @@
   `sync` completato. Il sistema ha montato `/dev/mmcblk1` come root
   `rw,noatime` con Alpine 3.24.4 e kernel `7.1.0-b8000h29`; Phosh è partito
   e l'utente ne ha confermato il funzionamento.
+- La rootfs generata contiene entrambi gli sfondi Nirvux. L'override GSettings
+  di Phosh imposta Lotus come sfondo iniziale chiaro, scuro e della schermata
+  di blocco. Lo schema è stato verificato localmente e lo sfondo Lotus è stato
+  confermato visivamente dopo il riavvio di Phosh sulla microSD.
 - Gli input del tablet e i prodotti della build sono ignorati da Git.
 
 ## Ancora da provare

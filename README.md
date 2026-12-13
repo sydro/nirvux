@@ -8,6 +8,18 @@ Sul tablet di sviluppo sono stati verificati avvio autonomo dalla eMMC,
 display e touch, Wi-Fi, Bluetooth, audio, luminosità, sospensione e ripresa.
 La batteria è letta dal gauge BQ27541; la carica usa il BQ24196. Gli indicatori
 numerici nella barra sono ordinati CPU, RAM, batteria. Il Bluetooth parte spento.
+Le due immagini Nirvux sono disponibili come sfondi; Lotus è il valore iniziale
+di Phosh e si può cambiare dalle impostazioni.
+
+## Schermate
+
+**Schermata iniziale**
+
+![Schermata iniziale di Nirvux con sfondo Lotus e indicatori CPU, RAM e batteria](docs/images/home.png)
+
+**Impostazioni → Aspetto**
+
+![Scheda Aspetto con i due sfondi Nirvux e Lotus selezionato](docs/images/appearance.png)
 
 ## Struttura
 

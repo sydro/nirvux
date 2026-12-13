@@ -1,0 +1,8 @@
+[org.gnome.desktop.background:Phosh]
+picture-uri='file:///usr/share/backgrounds/nirvux/wallpaper1.png'
+picture-uri-dark='file:///usr/share/backgrounds/nirvux/wallpaper1.png'
+picture-options='zoom'
+
+[org.gnome.desktop.screensaver:Phosh]
+picture-uri='file:///usr/share/backgrounds/nirvux/wallpaper1.png'
+picture-options='zoom'

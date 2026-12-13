@@ -91,6 +91,8 @@ def main() -> None:
     for name in ('wallpaper1.png', 'wallpaper2.png'):
         copy(REPO / 'artwork' / name, f'usr/share/backgrounds/nirvux/{name}')
     copy(REPO / 'artwork/nirvux.xml', 'usr/share/gnome-background-properties/nirvux.xml')
+    copy(RUNTIME / '90_nirvux.gschema.override',
+         'usr/share/glib-2.0/schemas/90_nirvux.gschema.override')
     copy(REPO / 'artwork/os-release', 'etc/os-release')
 
     for name in ('wmt', 'cfg80211', 'wlan_mt6628', 'rfkill', 'bluetooth',
@@ -151,7 +153,8 @@ def main() -> None:
     resolver = SYSTEM / 'etc/resolv.conf'
     resolver.unlink(missing_ok=True)
     resolver.symlink_to('/run/NetworkManager/resolv.conf')
-    subprocess.run(['glib-compile-schemas', str(SYSTEM / 'usr/share/glib-2.0/schemas')], check=True)
+    subprocess.run(['glib-compile-schemas', '--strict',
+                    str(SYSTEM / 'usr/share/glib-2.0/schemas')], check=True)
     print('NIRVUX_ROOTFS_FINALIZED')
 
 

@@ -1,5 +1,11 @@
 # Avvio in RAM e installazione
 
+> **Attenzione:** questa guida contiene comandi che cancellano la microSD o la
+> partizione eMMC `USRDATA` e scrivono la partizione `BOOTIMG`. Un errore,
+> un'interruzione o un dispositivo incompatibile possono causare perdita di dati
+> o impedire l'avvio. Verificare modello, input e backup prima di procedere.
+> Leggere l'[avvertenza sull'uso](../README.md#avvertenza-sulluso).
+
 ## Installazione guidata sulla microSD
 
 Preparare prima gli input del proprio B8000-F e la build seguendo

@@ -4,6 +4,24 @@ Nirvux è un port Linux per il Lenovo B8000-F (`blade10_row_wifi`, board `249`).
 kernel TeamYogaBlade2 7.1 con modifiche specifiche per il tablet e una rootfs
 Alpine Linux 3.24 ARMv7. L'interfaccia è Phosh/Phoc con tastiera Squeekboard.
 
+## Avvertenza sull'uso
+
+Nirvux è un progetto sperimentale. Usare questo repository, avviare immagini
+sul tablet o seguire le procedure di installazione comporta rischi: gli script
+possono cancellare i dati della microSD o della eMMC e la scrittura di BOOTIMG
+può impedire l'avvio del dispositivo. Prima di eseguire un comando, verifica
+che il tablet sia un Lenovo B8000-F compatibile, controlla i file acquisiti
+dal tuo dispositivo e conserva una copia dei dati e delle partizioni necessari
+al ripristino. Chi esegue le procedure si assume la responsabilità delle proprie
+scelte e delle operazioni effettuate.
+
+Il repository, il software e le istruzioni sono forniti **«così come sono»**,
+senza garanzie di funzionamento, idoneità o assenza di errori. Gli autori e i
+contributori non rispondono di perdite di dati o danni derivanti dall'uso del
+progetto, nei limiti consentiti dalla legge applicabile. Questa avvertenza
+integra le clausole di assenza di garanzia e limitazione di responsabilità
+delle [licenze dei componenti](docs/LICENSES.md).
+
 Sul tablet di sviluppo sono stati verificati avvio autonomo dalla eMMC,
 display e touch, Wi-Fi, Bluetooth, audio, luminosità, sospensione e ripresa.
 La batteria è letta dal gauge BQ27541; la carica usa il BQ24196. Gli indicatori

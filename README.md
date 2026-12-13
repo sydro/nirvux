@@ -29,6 +29,11 @@ numerici nella barra sono ordinati CPU, RAM, batteria. Il Bluetooth parte spento
 Le due immagini Nirvux sono disponibili come sfondi; Lotus è il valore iniziale
 di Phosh e si può cambiare dalle impostazioni.
 
+## Documentazione
+
+L'[indice della documentazione](docs/README.md) collega tutte le guide per
+acquisizione degli input, build, installazione, hardware, licenze e verifiche.
+
 ## Schermate
 
 **Schermata iniziale**

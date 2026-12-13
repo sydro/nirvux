@@ -1,6 +1,7 @@
 /build/
 /inputs/
 /.git/
+# SPDX-License-Identifier: GPL-3.0-only
 **
 !Dockerfile.build
 !Dockerfile.ui

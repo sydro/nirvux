@@ -51,6 +51,34 @@ o dall'archivio Lenovo. Gli input restano in `inputs/`, ignorata da Git.
 Nessun backup, profilo Wi-Fi, identificativo eMMC, log del tablet o immagine
 della sua memoria è incluso nel repository.
 
+## Repository di riferimento
+
+| Repository | Uso nel progetto |
+| --- | --- |
+| [TeamYogaBlade2/linux](https://github.com/TeamYogaBlade2/linux) | Base del kernel per MT6589/MT8389 e device tree; versione fissata in `scripts/prepare-sources.sh`. |
+| [haltia-de/device-lenovo-b8000h](https://github.com/haltia-de/device-lenovo-b8000h) | Riferimento per l'hardware B8000-H e sorgente di alcuni driver adattati al B8000-F; versione fissata nello script di preparazione. |
+| [TeamYogaBlade2/da-boot.c](https://github.com/TeamYogaBlade2/da-boot.c) | Loader per l'avvio tramite USB in RAM; versione fissata nello script di preparazione. |
+| [bkerler/mtkclient](https://github.com/bkerler/mtkclient) | Strumento host per leggere gli input dal proprio tablet; versione fissata nello script di preparazione. |
+| [TeamYogaBlade2/lenovo-b8000_postmarketos_files](https://github.com/TeamYogaBlade2/lenovo-b8000_postmarketos_files) | Riferimento per il porting postmarketOS della famiglia B8000. |
+| [TeamYogaBlade/lenovo_b6000-8000_kernel_source](https://github.com/TeamYogaBlade/lenovo_b6000-8000_kernel_source) | Sorgenti legacy usati come riferimento per l'hardware e i driver Lenovo/MediaTek. |
+| [Lenovo Open Source Code B6000/B8000](https://pcsupport.lenovo.com/it/it/products/tablets/yoga-series/yoga-tablet-10-b8000/downloads/ds00320) | Archivi originali del kernel Android usati per verificare la provenienza del driver MT6628. |
+| [TeamYogaBlade/android_device_lenovo_b8000](https://github.com/TeamYogaBlade/android_device_lenovo_b8000) | Configurazioni Android legacy usate come riferimento per il dispositivo. |
+| [dejavu-fonts/dejavu-fonts](https://github.com/dejavu-fonts/dejavu-fonts) | Fonte del carattere DejaVu Sans Mono da cui è stato generato `apps/rust-ui/font.bin`. |
+
+## Licenze
+
+Il codice originale Nirvux è GPL-3.0-only. Kernel e driver importati
+mantengono GPL-2.0-only o la doppia licenza indicata nei file; la patch di
+da-boot.c resta AGPL-3.0-or-later e gli indicatori Phosh mantengono
+GPL-3.0-or-later. Documentazione, schermate e sfondi sono CC BY 4.0, con
+attribuzione a **Nirvux**. Il font rasterizzato conserva la licenza DejaVu.
+Le chiavi pubbliche Alpine non sono rilicenziate da Nirvux.
+
+Consulta [LICENSE](LICENSE) e [Licenze e provenienza](docs/LICENSES.md)
+per la mappa completa, le revisioni dei sorgenti e gli avvisi richiesti.
+La pubblicazione delle immagini compilate richiede una verifica separata
+dei firmware e degli altri pacchetti inclusi.
+
 **Stato della riproduzione:** kernel, moduli, loader, componenti UI, rootfs e
 immagini di boot sono stati ricostruiti da un checkout pulito. L'acquisizione
 USB completa e l'installazione guidata su microSD con avvio di Phosh sono

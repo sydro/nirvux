@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # This session runs inside dbus-run-session; the launcher sets its home.
 set -eu
 

@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # MT6628 Wi-Fi in the B8000-F Alpine RAM root. Credentials live only in /run.
 set -eu
 

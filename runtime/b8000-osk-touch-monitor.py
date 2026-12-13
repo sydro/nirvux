@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
 """Close Squeekboard on outside touch; reopen a field after manual hide."""
 
 import fcntl

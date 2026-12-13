@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
 """Load the installer boot image in RAM through da-boot; never flash eMMC."""
 
 import argparse

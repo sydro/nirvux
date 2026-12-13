@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # elogind calls /sbin/poweroff or /sbin/reboot from Phosh's own power menu.
 # This image has a shell PID 1, so use the tested direct BusyBox syscalls.
 set -u

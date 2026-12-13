@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # Convert this tablet's persistent MT6320 RTC reading to UTC system time.
 set -eu
 

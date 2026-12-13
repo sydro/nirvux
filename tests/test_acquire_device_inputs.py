@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Exercise the acquisition workflow with simulated read-only USB responses."""
 
 import importlib.util

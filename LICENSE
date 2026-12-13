@@ -1,0 +1,21 @@
+Nirvux is distributed under several licenses. A single license does not apply
+to every file in this repository.
+
+Copyright (C) 2026 Nirvux for the original Nirvux material, subject to the
+third-party copyright notices retained in the imported components.
+
+Original Nirvux software is licensed under GPL-3.0-only, except where a file
+or directory has a more specific license notice. The kernel sources and
+patches are GPL-2.0-only unless an SPDX header offers another license. The
+da-boot.c patch is AGPL-3.0-or-later. The CPU and RAM Phosh plugins carry
+GPL-3.0-or-later notices.
+
+Nirvux documentation, screenshot captures, and the two wallpapers are licensed
+under CC-BY-4.0, with attribution to "Nirvux". Interface elements visible in
+the screenshots retain their upstream licenses. The DejaVu-derived bitmap
+font and the Alpine public signing keys retain their original terms and
+provenance.
+
+See docs/LICENSES.md for the exact path-to-license map, upstream revisions,
+copyright notices, and the distinction between source files and generated
+images. License texts are provided in LICENSES/.

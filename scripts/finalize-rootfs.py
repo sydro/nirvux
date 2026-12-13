@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
 """Install Nirvux files into Alpine root trees; never read tablet backups."""
 
 from pathlib import Path

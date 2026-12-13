@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 //! Drawing and touch prototype as a Wayland xdg-shell client.
 
 use std::error::Error;

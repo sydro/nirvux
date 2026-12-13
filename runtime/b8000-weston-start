@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # Start the tested software-rendered Wayland desktop on the B8000-F.
 # Called by stage2-init; logs and sockets stay in volatile /run.
 set -eu

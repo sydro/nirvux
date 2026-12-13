@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # Lenovo B8000-F BC1.1 charger-source policy for the BQ24196.
 set -u
 charger=/sys/class/power_supply/bq24190-charger

@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # Load the B8000 hide button only in Squeekboard.
 if [ -n "${GTK_MODULES-}" ]; then
     export GTK_MODULES="$GTK_MODULES:/usr/local/lib/b8000-squeekboard-hide.so"

@@ -1,0 +1,7 @@
+SPDX-FileCopyrightText: 2026 Nirvux contributors
+SPDX-License-Identifier: GPL-2.0-only
+
+Modifications to TeamYogaBlade2/linux commit
+df53029131d4af964c52f26f2394d067632c2915 for the Lenovo B8000-F.
+Nirvux modification notice dated 2026-12-12. Upstream copyright and license
+notices in the patched kernel files remain applicable.

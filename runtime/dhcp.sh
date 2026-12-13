@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # BusyBox udhcpc script for the volatile B8000-F Wi-Fi RAM environment.
 
 case "$1" in

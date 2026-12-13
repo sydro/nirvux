@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
 """Package the built kernel into RAM and eMMC MediaTek boot images."""
 
 import gzip

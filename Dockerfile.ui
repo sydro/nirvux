@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 FROM nirvux-builder:alpine-3.24
 COPY *.rsa.pub /etc/apk/keys/
 RUN apk add --no-cache cargo rust pkgconf && \

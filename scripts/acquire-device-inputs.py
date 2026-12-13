@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
 """Read the B8000-F build inputs over USB in preloader mode, without flashing."""
 
 import argparse

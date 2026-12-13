@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # Runs only in the temporary RAM installer; touches USRDATA (p20) explicitly.
 set -eu
 fail() { echo "NIRVUX_INSTALL_FAIL: $*" >&2; exit 1; }

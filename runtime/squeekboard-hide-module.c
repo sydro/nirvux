@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 /* GTK3 module loaded only by Squeekboard. Adds a button inside its window. */
 
 typedef struct _GtkWidget GtkWidget;

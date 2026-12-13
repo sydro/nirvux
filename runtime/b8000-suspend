@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # One s2idle cycle. MT6628 must leave the SDIO bus before suspend.
 set -eu
 

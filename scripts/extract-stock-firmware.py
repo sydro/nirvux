@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
 """Extract only required files from a user-provided Lenovo B8000-F ZIP."""
 
 import argparse

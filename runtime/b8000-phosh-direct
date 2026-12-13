@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # Start one Phosh session directly on the B8000-F DRM seat.
 set -eu
 

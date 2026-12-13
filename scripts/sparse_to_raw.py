@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
 """Expand an Android sparse image, checking every chunk and output size."""
 
 import argparse

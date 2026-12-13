@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 //! Watch the MT6320 power key and toggle the Phosh display on release.
 
 use std::env;

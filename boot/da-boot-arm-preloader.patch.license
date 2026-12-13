@@ -1,0 +1,7 @@
+SPDX-FileCopyrightText: 2026 Nirvux contributors
+SPDX-License-Identifier: AGPL-3.0-or-later
+
+Modifications to TeamYogaBlade2/da-boot.c commit
+9d8f44ef84716bc599e10f27b75ab6587ed00d9d for the B8000-F ARM
+preloader. Nirvux modification notice dated 2026-12-13. The original
+project and its copyright notices remain under AGPL-3.0-or-later.

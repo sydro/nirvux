@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # Runs as root inside alpine:3.24 with the repository mounted at /work.
 set -eu
 cp /work/config/apk-keys/*.rsa.pub /etc/apk/keys/

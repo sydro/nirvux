@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
 """Keep an elogind session open while running the B8000 Phosh session."""
 
 import os

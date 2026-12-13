@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # Alpine 3.24.4 userspace, reached by switch_root from the RAM loader.
 # eMMC PID 1: retain the USB console and start Phosh directly.
 

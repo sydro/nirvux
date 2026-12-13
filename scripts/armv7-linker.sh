@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # Link Rust binaries for Alpine's armv7-alpine-linux-musleabihf target.
 set -eu
 sysroot=${B8000_ARM_SYSROOT:-/sysroot}

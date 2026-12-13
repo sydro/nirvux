@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
 """Fetch the pinned Alpine ARMv7 minirootfs and verify its SHA-256."""
 
 import hashlib

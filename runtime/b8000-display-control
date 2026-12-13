@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # Switch the MT6589 backlight together with Phosh's screen-saver state.
 set -eu
 

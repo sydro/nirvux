@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # Minimal Alpine userspace running from RAM. Writes only when installer is invoked.
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
 echo 'NIRVUX_INSTALLER_RAM_READY' > /dev/tty0

@@ -1,4 +1,11 @@
 /*
+ * SPDX-License-Identifier: GPL-2.0-only
+ * Modified from the Lenovo B6000/B8000 kernel source for the B8000-H
+ * port (haltia-de/device-lenovo-b8000h, c75b2b8cd277).
+ * Nirvux imported this version on 2026-12-12 and added this notice
+ * on 2026-12-13. See docs/LICENSES.md for provenance.
+ */
+/*
 ** $Id: @(#) gl_cfg80211.c@@
 */
 

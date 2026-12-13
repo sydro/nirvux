@@ -1,0 +1,7 @@
+SPDX-FileCopyrightText: 2003 Bitstream, Inc.
+SPDX-FileCopyrightText: DejaVu Fonts contributors
+SPDX-License-Identifier: Bitstream-Vera
+
+Derived from DejaVu Sans Mono 2.37. The DejaVu changes are in the public
+domain; any applicable additional font notices are reproduced in
+../../LICENSES/DejaVu.txt. Generated with generate_font.py.
